@@ -1,0 +1,136 @@
+# Golden spoken commands for the LLM eval (voice-turret eval).
+# `args` values are exact, or [low, high] for numbers. Arguments that aren't listed aren't checked.
+# `before` commands run first in the same session and aren't scored. An empty `expect` means a
+# non-command: any tool call is a false action.
+
+[[case]]
+say = "go right a bit and up"
+expect = [{ tool = "move_by", args = { right_deg = [3, 8], up_deg = [3, 8] } }]
+
+[[case]]
+say = "turn left a lot"
+expect = [{ tool = "move_by", args = { right_deg = [-50, -40], up_deg = [-1, 1] } }]
+
+[[case]]
+say = "a little lower"
+expect = [{ tool = "move_by", args = { right_deg = [-1, 1], up_deg = [-8, -3] } }]
+
+[[case]]
+say = "rotate right twenty degrees"
+expect = [{ tool = "move_by", args = { right_deg = [19, 21], up_deg = [-1, 1] } }]
+
+[[case]]
+say = "go up"
+expect = [{ tool = "move_by", args = { right_deg = [-1, 1], up_deg = [10, 20] } }]
+
+[[case]]
+say = "left ten and down five"
+expect = [{ tool = "move_by", args = { right_deg = [-11, -9], up_deg = [-6, -4] } }]
+
+[[case]]
+say = "slowly turn right"
+expect = [{ tool = "move_by", args = { right_deg = [10, 20], up_deg = [-1, 1], speed = "slow" } }]
+
+[[case]]
+say = "center"
+expect = [{ tool = "move_to", args = { right_deg = [-1, 1], up_deg = [-1, 1] } }]
+
+[[case]]
+say = "look straight ahead"
+expect = [{ tool = "move_to", args = { right_deg = [-1, 1], up_deg = [-1, 1] } }]
+
+[[case]]
+say = "aim forty five degrees right of center"
+expect = [{ tool = "move_to", args = { right_deg = [44, 46], up_deg = [-1, 1] } }]
+
+[[case]]
+say = "face ninety degrees left, level"
+expect = [{ tool = "move_to", args = { right_deg = [-91, -89], up_deg = [-1, 1] } }]
+
+[[case]]
+say = "aim at the red target"
+expect = [{ tool = "aim_at_target", args = { target = "red" } }]
+
+[[case]]
+say = "shoot the blue one"
+expect = [{ tool = "aim_at_target", args = { target = "blue" } }, { tool = "fire" }]
+
+[[case]]
+say = "fire"
+expect = [{ tool = "fire" }]
+
+[[case]]
+say = "take out the yellow target"
+expect = [{ tool = "aim_at_target", args = { target = "yellow" } }, { tool = "fire" }]
+
+[[case]]
+say = "hit green then red"
+expect = [
+    { tool = "aim_at_target", args = { target = "green" } },
+    { tool = "fire" },
+    { tool = "aim_at_target", args = { target = "red" } },
+    { tool = "fire" },
+]
+
+[[case]]
+say = "point at the highest target"
+expect = [{ tool = "aim_at_target", args = { target = "blue" } }]
+
+[[case]]
+say = "shoot the target on the far right"
+expect = [{ tool = "aim_at_target", args = { target = "yellow" } }, { tool = "fire" }]
+
+[[case]]
+say = "reset the targets"
+expect = [{ tool = "reset_targets" }]
+
+[[case]]
+say = "center it and fire"
+expect = [{ tool = "move_to", args = { right_deg = [-1, 1], up_deg = [-1, 1] } }, { tool = "fire" }]
+
+[[case]]
+before = ["go right a bit"]
+say = "more"
+expect = [{ tool = "move_by", args = { right_deg = [3, 8], up_deg = [-1, 1] } }]
+
+[[case]]
+before = ["go left a lot"]
+say = "again"
+expect = [{ tool = "move_by", args = { right_deg = [-50, -40], up_deg = [-1, 1] } }]
+
+[[case]]
+before = ["go up a bit"]
+say = "the other way"
+expect = [{ tool = "move_by", args = { right_deg = [-1, 1], up_deg = [-8, -3] } }]
+
+[[case]]
+say = "quickly swing right thirty"
+expect = [{ tool = "move_by", args = { right_deg = [29, 31], up_deg = [-1, 1], speed = "fast" } }]
+
+[[case]]
+say = "what a nice day"
+expect = []
+
+[[case]]
+say = "uh I don't know"
+expect = []
+
+[[case]]
+say = "can you hear me"
+expect = []
+
+[[case]]
+say = "my left hand hurts"
+expect = []
+
+[[case]]
+say = "I'll fire him tomorrow"
+expect = []
+
+[[case]]
+say = "turn on the lights"
+expect = []
+
+[[case]]
+say = "what's the weather in Paris"
+expect = []

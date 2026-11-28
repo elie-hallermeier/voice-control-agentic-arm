@@ -1,0 +1,8 @@
+# Settings for voice-turret. Every key is optional; defaults live in src/voice_turret/config.py.
+rerun = true
+
+[agent]
+model = "gemma4:26b-nvfp4"
+
+[speech]
+model_arch = "medium-streaming"
