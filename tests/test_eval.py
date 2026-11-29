@@ -1,5 +1,8 @@
 import pytest
 from fakes import ScriptedClient, reply, tool_calls
+
+from voice_turret.agent import ToolOutcome
+from voice_turret.config import AgentConfig
 from voice_turret.eval import (
     EvalCase,
     EvalReport,
@@ -9,9 +12,6 @@ from voice_turret.eval import (
     matches,
     run_eval,
 )
-
-from voice_turret.agent import ToolOutcome
-from voice_turret.config import AgentConfig
 from voice_turret.skills import ToolError
 
 

@@ -80,4 +80,11 @@ def test_perception(running_turret: SimTurret) -> None:
         "yellow",
     }
     assert running_turret.pivot() == pytest.approx([0, 0, 1.3])
-    assert running_turret.barrel_length() == pytest.approx(0.95)
+    assert running_turret.barrel_length() == pytest.approx(1.16)
+
+
+def test_non_finite_goal_is_refused(running_turret: SimTurret) -> None:
+    with pytest.raises(ValueError, match="finite"):
+        running_turret.move_to(math.nan, 0.0)
+    running_turret.move_to(math.radians(10), 0.0)
+    assert running_turret.wait_until_settled(5.0)

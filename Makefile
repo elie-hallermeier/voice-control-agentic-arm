@@ -23,8 +23,8 @@ test-all:
 	$(PYTHON) -m pytest -m ""
 
 lint:
-	$(PYTHON) -m ruff check .
-	$(PYTHON) -m ruff format --check .
+	$(PYTHON) -m ruff check --no-cache .
+	$(PYTHON) -m ruff format --no-cache --check .
 	$(PYTHON) -m mypy
 
 fmt:

@@ -85,6 +85,8 @@ class SimTurret:
         return self._limits
 
     def move_to(self, pan: float, tilt: float, speed: Speed = "normal") -> None:
+        if not (math.isfinite(pan) and math.isfinite(tilt)):
+            raise ValueError(f"pan and tilt must be finite, got {pan}, {tilt}")
         (pan_low, pan_high), (tilt_low, tilt_high) = self._limits
         goal = [min(max(pan, pan_low), pan_high), min(max(tilt, tilt_low), tilt_high)]
         with self._changed:

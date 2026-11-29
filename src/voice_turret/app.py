@@ -48,9 +48,14 @@ def check_ollama(client: ModelLister, model: str) -> str | None:
         pulled = [entry.model for entry in client.list().models]
     except ConnectionError:
         return "Ollama is not running. Start it with: ollama serve"
-    if model not in pulled:
+    if (model if ":" in model else f"{model}:latest") not in pulled:
         return f"Model {model} is not pulled. Run: ollama pull {model}"
     return None
+
+
+def hud_text(text: str) -> str:
+    """MuJoCo's overlay font only has ASCII."""
+    return text.replace("°", " deg").replace("→", "->").replace("…", "...")
 
 
 def make_key_handler(
@@ -121,8 +126,15 @@ class _App:
         self.trails: dict[int, deque[Point]] = {}
 
     def run(self, text_mode: bool, headless: bool, stdin: TextIO) -> int:
-        self.telemetry.event(f"loading {self.config.agent.model}")
-        self.telemetry.event(f"model ready in {self.agent.warm_up():.1f} s")
+        model = self.config.agent.model
+        self.telemetry.event(f"loading {model}")
+        try:
+            self.telemetry.event(f"model ready in {self.agent.warm_up():.1f} s")
+        except Exception as error:  # Ollama, network and model errors end the run with one line
+            log.error(f"Could not load the model {model}: {error}")
+            return 1
+        if self.stopped.is_set():
+            return 0
         threading.Thread(target=self._think, name="brain", daemon=True).start()
         if text_mode:
             threading.Thread(target=self._read_typed_commands, args=(stdin,), daemon=True).start()
@@ -134,6 +146,9 @@ class _App:
             except SpeechUnavailable as error:
                 log.error(str(error))
                 return 1
+            if self.stopped.is_set():
+                self.ears.close()
+                return 0
             self.telemetry.event("listening (speak to the turret)")
         try:
             if headless:
@@ -197,7 +212,7 @@ class _App:
                     mujoco.mjtFontScale.mjFONTSCALE_150,
                     mujoco.mjtGridPos.mjGRID_TOPLEFT,
                     "Status\nHeard\nLast action",
-                    f"{status}\n{self.heard}\n{self.last_action}",
+                    hud_text(f"{status}\n{self.heard}\n{self.last_action}"),
                 ),
                 (
                     mujoco.mjtFontScale.mjFONTSCALE_100,
@@ -256,6 +271,7 @@ class _App:
             finally:
                 self.queue.task_done()
             self.telemetry.turn(result)
+            self.telemetry.latency("speech_to_text", utterance.heard_at - utterance.ended_at)
             if result.llm_seconds:
                 self.telemetry.latency("llm_first_response", result.llm_seconds[0])
             if result.first_action_at is not None:

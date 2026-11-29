@@ -107,9 +107,14 @@ flowchart LR
 
 Frames follow ROS REP-103: x forward, y left, z up, SI units, radians internally.
 
-- **Turret:** pedestal (fixed), `pan` hinge about +z, `tilt` hinge on the yoke (axis
-  chosen so positive = barrel up), barrel capsule with a `muzzle` site and a
-  `turret_cam` camera looking down the barrel (first-person view in the viewer).
+- **Turret:** modeled on a remote weapon station, built from MuJoCo primitives. A bolted
+  pedestal on a concrete pad carries the `pan` stage (turntable, electronics housing,
+  trunnion cheeks, antenna, status light). The `tilt` stage (axis chosen so positive = up)
+  carries the receiver, ammo box, sight pod with lenses, and a jacketed barrel with a muzzle
+  brake. The barrel rides a spring-damped `recoil` slide and is kicked back with the shell's
+  momentum when it fires; a 50 ms muzzle flash (geoms plus a point light) shows at the same
+  time. The `muzzle` site is 1.16 m from the tilt pivot, and `turret_cam` is a bore sight just
+  past it.
 - **Limits:** pan ±170°, tilt −10°…+60°. Enforced by the MJCF joint ranges, the actuator
   control ranges, and the skills layer (three layers, as on real robots).
 - **Actuators:** MuJoCo `position` actuators with critical damping and force limits, which

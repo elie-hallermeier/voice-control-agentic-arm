@@ -13,6 +13,7 @@ from voice_turret.ballistics import Point
 SCENE_XML = Path(__file__).with_name("scene.xml")
 SHELL_COUNT = 8
 SHELL_LINGER_S = 1.5
+MUZZLE_FLASH_S = 0.05
 UPRIGHT_MIN = math.cos(math.radians(45))
 
 
@@ -72,6 +73,17 @@ class SimWorld:
             model.qpos0[j.qposadr[0] : j.qposadr[0] + 7].copy() for j in self._shell_joints
         ]
         self._flights: dict[int, _Flight] = {}
+        self._recoil_velocity = model.joint("recoil").dofadr[0]
+        # Momentum conservation: the barrel recoils with the shell's momentum.
+        shell_momentum = model.body("shell_0").mass[0] * muzzle_speed
+        self._recoil_speed = shell_momentum / model.body("barrel").mass[0]
+        self._flash_geoms = [
+            g for g in range(model.ngeom) if model.geom(g).name.startswith("muzzle_flash")
+        ]
+        self._flash_alpha = model.geom_rgba[self._flash_geoms, 3].copy()
+        model.geom_rgba[self._flash_geoms, 3] = 0.0
+        self._flash_light = model.light("muzzle_flash").id
+        self._flash_until = -math.inf
 
         mujoco.mj_forward(model, self.data)
         self.pivot: Point = self.data.joint("tilt").xanchor.copy()
@@ -107,12 +119,17 @@ class SimWorld:
         self.data.qpos[position + 3 : position + 7] = (1.0, 0.0, 0.0, 0.0)
         self.data.qvel[velocity : velocity + 6] = 0.0
         self.data.qvel[velocity : velocity + 3] = direction * self.muzzle_speed
+        self.data.qvel[self._recoil_velocity] = -self._recoil_speed
+        self._flash_until = self.data.time + MUZZLE_FLASH_S
         self._flights[shell] = _Flight(fired_at=self.data.time)
         return shell
 
     def step(self) -> list[ShotEvent]:
         self._park_idle_shells()
         mujoco.mj_step(self.model, self.data)
+        flashing = self.data.time < self._flash_until
+        self.model.geom_rgba[self._flash_geoms, 3] = self._flash_alpha if flashing else 0.0
+        self.model.light_active[self._flash_light] = flashing
         return self._track_flights()
 
     def targets(self) -> list[TargetInfo]:

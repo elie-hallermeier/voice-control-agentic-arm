@@ -82,6 +82,10 @@ def make_ears(mic: FakeMic, queue: UtteranceQueue, stops: list[int], captions: l
         ("stop, go left instead", (True, "go left instead")),
         ("don't stop", (False, "don't stop")),
         ("go right a bit", (False, "go right a bit")),
+        ("shoot the red one, stop!", (True, "")),
+        ("go left, stop", (True, "")),
+        ("go left, no stop, go right", (True, "go right")),
+        ("don't stop... no wait, stop!", (True, "")),
     ],
 )
 def test_split_stop(text: str, expected: tuple[bool, str]) -> None:
@@ -97,9 +101,9 @@ def test_is_filler() -> None:
 
 def test_queue_combines_pending() -> None:
     queue = UtteranceQueue()
-    queue.put(Utterance("go left", 1.0))
-    queue.put(Utterance("and fire", 2.0))
-    assert queue.get_batch(timeout=0.1) == Utterance("go left. and fire", 2.0)
+    queue.put(Utterance("go left", 1.0, 1.2))
+    queue.put(Utterance("and fire", 2.0, 2.3))
+    assert queue.get_batch(timeout=0.1) == Utterance("go left. and fire", 2.0, 2.3)
     assert not queue.has_pending()
     assert queue.get_batch(timeout=0.01) is None
 
@@ -122,7 +126,7 @@ def test_start_wires_the_microphone() -> None:
     ears.start()
     assert mic.keyterms == list(SpeechConfig().keyterms)
     mic.callbacks["text"]("go le")
-    mic.callbacks["line"](SimpleNamespace(text="go left"))
+    mic.callbacks["line"](SimpleNamespace(text="go left", start_time=0.0, duration=0.4))
     assert captions == ["go le"]
     batch = queue.get_batch(timeout=0.01)
     assert batch is not None
@@ -176,7 +180,7 @@ def test_moonshine_transcribes_say_wav(tmp_path: Path) -> None:
 def test_queue_tracks_work_in_progress() -> None:
     queue = UtteranceQueue()
     assert queue.wait_until_idle(timeout=0.01)
-    queue.put(Utterance("fire", 1.0))
+    queue.put(Utterance("fire", 1.0, 1.1))
     assert not queue.wait_until_idle(timeout=0.01)
     assert queue.get_batch(timeout=0.01) is not None
     assert queue.busy()
@@ -184,3 +188,33 @@ def test_queue_tracks_work_in_progress() -> None:
     queue.task_done()
     assert not queue.busy()
     assert queue.wait_until_idle(timeout=0.01)
+
+
+def test_line_timing_sets_when_speech_ended() -> None:
+    import time
+
+    mic, queue = FakeMic(), UtteranceQueue()
+    ears = make_ears(mic, queue, [], [])
+    before = time.perf_counter()
+    ears.start()
+    after = time.perf_counter()
+    mic.callbacks["line"](SimpleNamespace(text="go left", start_time=1.0, duration=0.5))
+    utterance = queue.get_batch(timeout=0.01)
+    assert utterance is not None
+    assert before + 1.5 <= utterance.ended_at <= after + 1.5
+    assert utterance.heard_at >= after
+
+
+def test_silent_microphone_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
+    import numpy as np
+    import sounddevice
+
+    from voice_turret import speech
+
+    monkeypatch.setattr(sounddevice, "rec", lambda frames, **kwargs: np.zeros((frames, 1)))
+    monkeypatch.setattr(sounddevice, "wait", lambda: None)
+    with pytest.raises(SpeechUnavailable, match="silence"):
+        speech._moonshine_microphone(SpeechConfig())
+    noise = np.random.default_rng(0).normal(0, 0.001, (8000, 1))
+    monkeypatch.setattr(sounddevice, "rec", lambda frames, **kwargs: noise)
+    assert speech._moonshine_microphone(SpeechConfig()) is not None

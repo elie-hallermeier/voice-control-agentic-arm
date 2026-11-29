@@ -2,8 +2,10 @@
 
 Talk to a robotic turret and watch it respond in a physics simulation. Say "go right a bit and
 up" or "shoot the red one": on-device speech recognition hears you, a local LLM turns your words
-into tool calls, and a MuJoCo-simulated pan/tilt turret moves, aims and fires at targets on a test
-range. Everything runs on your machine; nothing goes to the cloud.
+into tool calls, and a MuJoCo-simulated turret moves, aims and fires at targets on a test range.
+The turret is modeled on a remote weapon station: armored housing, sight pod, ammo box, a
+jacketed barrel that recoils on a spring-damped slide, and a muzzle flash. Everything runs on
+your machine; nothing goes to the cloud.
 
 ```text
 you: "shoot the red one"
@@ -42,7 +44,8 @@ Design notes and the decisions behind them: [docs/design.md](docs/design.md).
 
 - macOS on Apple Silicon (developed on an M4 Pro). The simulation and tests also run on Linux.
 - Python 3.12 or newer.
-- [Ollama](https://ollama.com) running, with the default model pulled:
+- [Ollama](https://ollama.com) running, with the default model pulled (it needs about 25 GB of
+  memory while loaded):
   ```bash
   ollama pull gemma4:26b-nvfp4
   ```
@@ -65,7 +68,7 @@ access. Allow it for the terminal app you run from.
 | `make text` | Type commands in the terminal instead of speaking. |
 | `.venv/bin/voice-turret --model qwen3.5:4b-mlx` | Another Ollama model. |
 | `.venv/bin/voice-turret --no-rerun` | Without the dashboard. |
-| `.venv/bin/voice-turret --text --headless` | No windows at all (scripts, CI). |
+| `.venv/bin/voice-turret --text --headless --no-rerun` | No windows at all (scripts, CI). |
 
 On macOS the viewer must run under MuJoCo's `mjpython` launcher; `voice-turret` switches to it by
 itself. Ctrl+C or closing the viewer shuts down cleanly.
@@ -77,7 +80,8 @@ itself. Ctrl+C or closing the viewer shuts down cleanly.
 - "aim at the red target", "shoot the blue one", "shoot green then red", "knock down the yellow one", "fire"
 - "more", "again", "the other way" (relative to your last command)
 - "reset the targets"
-- "stop" / "freeze" / "halt": stops immediately; "stop, go left instead" stops, then goes left
+- "stop" / "freeze" / "halt": stops immediately. "stop, go left instead" stops, then goes left;
+  "go left, stop" cancels the move.
 
 Chatter ("what a nice day", "I'll fire him tomorrow") is ignored.
 
@@ -154,6 +158,6 @@ to `mujoco_ros2_control`, and Rerun to Foxglove or RViz. Driving real servos mea
 |---|---|
 | `Ollama is not running` | `ollama serve` |
 | `Model … is not pulled` | `ollama pull <model>` |
-| `Microphone unavailable` | System Settings > Privacy & Security > Microphone: allow your terminal. Or use `make text`. |
+| `Speech recognition could not start` | System Settings > Privacy & Security > Microphone: allow your terminal. Or use `make text`. |
 | Commands are misheard | Speak close to the microphone; try `model_arch = "medium-streaming"` (the default) if you changed it. |
 | No dashboard window | `--no-rerun`, or reinstall with `make setup` (the Rerun viewer ships with `rerun-sdk`). |

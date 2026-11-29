@@ -34,7 +34,7 @@ class AgentConfig:
     keep_alive: str = "30m"
     memory_turns: int = 3
     max_iterations: int = 4
-    request_timeout_s: float = 30.0
+    request_timeout_s: float = 120.0
 
 
 @dataclass(frozen=True)

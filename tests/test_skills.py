@@ -138,3 +138,12 @@ def test_reset_targets(skills: Skills, running_turret: SimTurret) -> None:
     assert skills.execute("reset_targets", {}) == "all targets standing"
     time.sleep(0.2)
     assert all(target.standing for target in running_turret.targets())
+
+
+@pytest.mark.parametrize("bad", ["nan", float("nan"), "inf", float("-inf")])
+def test_non_finite_angles_are_rejected(
+    skills: Skills, running_turret: SimTurret, bad: object
+) -> None:
+    with pytest.raises(ToolError, match=r"^invalid arguments"):
+        skills.execute("move_to", {"right_deg": bad, "up_deg": 0})
+    assert skills.execute("move_to", {"right_deg": 10, "up_deg": 0}) == "now at right 10°, up 0°"

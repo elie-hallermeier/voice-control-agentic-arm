@@ -71,7 +71,7 @@ def test_model_names_and_limits(world: SimWorld) -> None:
     assert pan_range == pytest.approx((math.radians(-170), math.radians(170)))
     assert tilt_range == pytest.approx((math.radians(-10), math.radians(60)))
     assert world.pivot == pytest.approx([0, 0, 1.3])
-    assert world.barrel_length == pytest.approx(0.95)
+    assert world.barrel_length == pytest.approx(1.16)
 
 
 def test_targets_start_standing(world: SimWorld) -> None:
@@ -150,3 +150,28 @@ def test_active_shells_are_reported_by_id(world: SimWorld) -> None:
     shell = world.fire()
     world.step()
     assert list(world.active_shells()) == [shell]
+
+
+def test_firing_recoils_the_barrel_and_it_returns(world: SimWorld) -> None:
+    step_for(world, 0.2)
+    world.fire()
+    deepest = 0.0
+    for _ in range(round(0.15 / world.dt)):
+        world.step()
+        deepest = min(deepest, float(world.data.joint("recoil").qpos[0]))
+    assert deepest < -0.03
+    step_for(world, 0.6)
+    assert abs(world.data.joint("recoil").qpos[0]) < 0.002
+
+
+def test_muzzle_flash_shows_briefly(world: SimWorld) -> None:
+    flash = world.model.geom("muzzle_flash").id
+    light = world.model.light("muzzle_flash").id
+    assert world.model.geom_rgba[flash][3] == 0
+    world.fire()
+    world.step()
+    assert world.model.geom_rgba[flash][3] > 0
+    assert world.model.light_active[light]
+    step_for(world, 0.2)
+    assert world.model.geom_rgba[flash][3] == 0
+    assert not world.model.light_active[light]

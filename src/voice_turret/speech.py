@@ -16,9 +16,7 @@ from voice_turret.config import SpeechConfig
 log = logging.getLogger(__name__)
 
 STOP_PHRASE = re.compile(r"\b(stop|freeze|halt|abort|cease\s+fire)\b", re.IGNORECASE)
-NEGATED_STOP = re.compile(
-    r"\b(don'?t|do\s+not|never)\s+(stop|freeze|halt|abort|cease\s+fire)\b", re.IGNORECASE
-)
+NEGATION_BEFORE = re.compile(r"\b(don'?t|do\s+not|never)\s+$", re.IGNORECASE)
 FILLER_WORDS = frozenset(
     {"um", "uh", "uhm", "hmm", "mm", "ah", "er", "oh", "okay", "ok", "no", "yeah", "yes"}
     | {"please", "now", "turret", "hey", "so", "well", "and", "the"}
@@ -31,8 +29,12 @@ MIC_HELP = (
 
 @dataclass(frozen=True)
 class Utterance:
+    """What was said, when the speaker stopped talking, and when the words reached us
+    (perf_counter seconds; the gap is voice-activity detection plus transcription)."""
+
     text: str
     ended_at: float
+    heard_at: float
 
 
 class SpeechUnavailable(RuntimeError):
@@ -44,11 +46,13 @@ def is_filler(text: str) -> bool:
 
 
 def split_stop(text: str) -> tuple[bool, str]:
-    """Whether the words ask to stop, and what is left for the brain ("" if nothing useful)."""
+    """Whether the words ask to stop, and what is left for the brain ("" if nothing useful).
+    Only words after the last stop survive: "go left, stop" cancels the move."""
     text = text.strip()
-    if NEGATED_STOP.search(text) or not STOP_PHRASE.search(text):
+    stops = [m for m in STOP_PHRASE.finditer(text) if not NEGATION_BEFORE.search(text[: m.start()])]
+    if not stops:
         return False, text
-    remainder = re.sub(r"\s+", " ", STOP_PHRASE.sub(" ", text)).strip(" ,.!?;:-")
+    remainder = text[stops[-1].end() :].strip(" ,.!?;:-")
     return True, "" if is_filler(remainder) else remainder
 
 
@@ -72,7 +76,7 @@ class UtteranceQueue:
                 return None
             batch, self._utterances = self._utterances, []
             self._in_progress = True
-        return Utterance(". ".join(u.text for u in batch), batch[-1].ended_at)
+        return Utterance(". ".join(u.text for u in batch), batch[-1].ended_at, batch[-1].heard_at)
 
     def task_done(self) -> None:
         with self._changed:
@@ -98,14 +102,17 @@ class UtteranceQueue:
             self._utterances.clear()
 
 
-def route_heard_text(text: str, queue: UtteranceQueue, on_stop: Callable[[], None]) -> None:
+def route_heard_text(
+    text: str, queue: UtteranceQueue, on_stop: Callable[[], None], ended_at: float | None = None
+) -> None:
     if is_filler(text):
         return
     stop, remainder = split_stop(text)
     if stop:
         on_stop()
     if remainder:
-        queue.put(Utterance(remainder, time.perf_counter()))
+        heard_at = time.perf_counter()
+        queue.put(Utterance(remainder, heard_at if ended_at is None else ended_at, heard_at))
 
 
 class Ears:
@@ -124,23 +131,31 @@ class Ears:
         self._on_caption = on_caption
         self._transcriber_factory = transcriber_factory or _moonshine_microphone
         self._transcriber: Any = None
+        self._listening_since = 0.0
         self._muted = False
 
     def start(self) -> None:
         """Load the speech model (downloaded on first run) and start listening."""
         try:
             transcriber = self._transcriber_factory(self._config)
-            transcriber.on_text(self._on_caption).on_line(lambda line: self.handle_line(line.text))
+            transcriber.on_text(self._on_caption).on_line(self._on_line)
             transcriber.on_error(lambda error: log.warning("speech recognition error: %s", error))
             transcriber.load()
             transcriber.set_keyterms(list(self._config.keyterms))
+            self._listening_since = time.perf_counter()
             transcriber.start()
         except Exception as error:
-            raise SpeechUnavailable(f"Microphone unavailable ({error}). {MIC_HELP}") from error
+            raise SpeechUnavailable(
+                f"Speech recognition could not start ({error}). {MIC_HELP}"
+            ) from error
         self._transcriber = transcriber
 
-    def handle_line(self, text: str) -> None:
-        route_heard_text(text, self._queue, self._on_stop)
+    def handle_line(self, text: str, ended_at: float | None = None) -> None:
+        route_heard_text(text, self._queue, self._on_stop, ended_at)
+
+    def _on_line(self, line: Any) -> None:
+        # Line times count from when the microphone started, so they give the moment speech ended.
+        self.handle_line(line.text, self._listening_since + line.start_time + line.duration)
 
     def toggle_mute(self) -> bool:
         self._muted = not self._muted
@@ -168,6 +183,10 @@ def read_text_commands(
 def _moonshine_microphone(config: SpeechConfig) -> Any:
     import moonshine_voice
 
+    if _microphone_is_silent(config.device):
+        raise SpeechUnavailable(
+            "the microphone delivers only silence, which is what macOS does when access is denied"
+        )
     microphone = (
         moonshine_voice.MicTranscriber()
         .language("en")
@@ -177,3 +196,13 @@ def _moonshine_microphone(config: SpeechConfig) -> Any:
     if config.device is not None:
         microphone.device(config.device)
     return microphone
+
+
+def _microphone_is_silent(device: str | None) -> bool:
+    """A real microphone always picks up some noise; exact zeros mean the OS is blocking it."""
+    import numpy as np
+    import sounddevice
+
+    recording = sounddevice.rec(8000, samplerate=16000, channels=1, dtype="float32", device=device)
+    sounddevice.wait()
+    return not np.any(recording)

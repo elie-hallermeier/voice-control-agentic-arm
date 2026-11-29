@@ -13,9 +13,12 @@ from voice_turret.config import load_config
 
 
 def install_shutdown_handlers(stop_event: threading.Event) -> None:
-    """Ctrl+C and SIGTERM shut the app down cleanly, even if SIGINT was inherited as ignored."""
+    """Ctrl+C and SIGTERM shut the app down cleanly, even if SIGINT was inherited as ignored.
+    A second Ctrl+C quits at once, for when the app is stuck starting up."""
 
     def request_shutdown(signum: int, frame: FrameType | None) -> None:
+        if stop_event.is_set():
+            raise KeyboardInterrupt
         stop_event.set()
 
     signal.signal(signal.SIGINT, request_shutdown)
@@ -40,7 +43,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--config", type=Path, help="settings file (default: ./voice_turret.toml)")
     options = parser.parse_args(arguments)
 
-    config = load_config(options.config)
+    try:
+        config = load_config(options.config)
+    except (OSError, ValueError) as error:  # missing file, unreadable TOML, unknown setting
+        print(f"voice-turret: bad settings file: {error}", file=sys.stderr)
+        return 1
     if options.model:
         config = replace(config, agent=replace(config.agent, model=options.model))
     if options.no_rerun:
@@ -62,4 +69,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     stop_event = threading.Event()
     install_shutdown_handlers(stop_event)
-    return run(config, text_mode=options.text, headless=options.headless, stop_event=stop_event)
+    try:
+        return run(config, text_mode=options.text, headless=options.headless, stop_event=stop_event)
+    except KeyboardInterrupt:
+        return 130

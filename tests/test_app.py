@@ -10,7 +10,7 @@ import pytest
 from fakes import ScriptedClient, reply, tool_calls
 
 from voice_turret import cli
-from voice_turret.app import KEYS, _App, check_ollama, make_key_handler, run
+from voice_turret.app import KEYS, _App, check_ollama, hud_text, make_key_handler, run
 from voice_turret.config import Config
 from voice_turret.driver import SimTurret
 from voice_turret.telemetry import Telemetry
@@ -52,6 +52,7 @@ def test_check_ollama_messages() -> None:
         "Model qwen3.5:4b-mlx is not pulled. Run: ollama pull qwen3.5:4b-mlx"
     )
     assert check_ollama(Server("qwen3.5:4b-mlx"), "qwen3.5:4b-mlx") is None
+    assert check_ollama(Server("gemma4:latest"), "gemma4") is None
 
 
 def test_keys_avoid_viewer_shortcuts() -> None:
@@ -172,3 +173,77 @@ def test_shutdown_signals_set_the_stop_event() -> None:
     finally:
         for sig, handler in previous.items():
             signal.signal(sig, handler)
+
+
+class BrokenModelClient:
+    def chat(self, **kwargs: Any) -> Any:
+        raise TimeoutError("timed out loading the model")
+
+
+def test_model_that_fails_to_load_exits_with_one_line(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO, logger="voice_turret")
+    code = run(
+        CONFIG, text_mode=True, headless=True, client=BrokenModelClient(), stdin=io.StringIO("")
+    )
+    assert code == 1
+    assert "Could not load the model" in caplog.text
+    assert "listening" not in caplog.text
+
+
+def test_bad_settings_file_exits_with_one_line(
+    tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["--config", str(tmp_path / "missing.toml")]) == 1
+    bad = tmp_path / "bad.toml"
+    bad.write_text("[agent]\nmodle = 1\n")
+    assert cli.main(["--config", str(bad)]) == 1
+    err = capsys.readouterr().err
+    assert "missing.toml" in err
+    assert "agent.modle" in err
+
+
+def test_stop_requested_during_startup_exits_before_listening(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO, logger="voice_turret")
+    stop = threading.Event()
+
+    class StoppingClient:
+        def chat(self, **kwargs: Any) -> Any:
+            stop.set()
+            return reply("")
+
+    code = run(
+        CONFIG,
+        text_mode=True,
+        headless=True,
+        client=StoppingClient(),
+        stdin=io.StringIO(""),
+        stop_event=stop,
+    )
+    assert code == 0
+    assert "listening" not in caplog.text
+
+
+def test_second_interrupt_forces_exit() -> None:
+    import os
+    import signal
+
+    stop = threading.Event()
+    previous = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
+    try:
+        cli.install_shutdown_handlers(stop)
+        os.kill(os.getpid(), signal.SIGINT)
+        assert stop.wait(1)
+        with pytest.raises(KeyboardInterrupt):
+            os.kill(os.getpid(), signal.SIGINT)
+            time.sleep(1)
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+
+
+def test_hud_text_is_plain_ascii() -> None:
+    shown = hud_text("aim_at_target(target=red) → aimed at red: right 30.0°, up 1.2° …")
+    assert shown.isascii()
+    assert "30.0 deg" in shown
