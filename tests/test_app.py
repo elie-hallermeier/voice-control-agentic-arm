@@ -15,7 +15,7 @@ from voice_turret.config import Config
 from voice_turret.driver import SimTurret
 from voice_turret.telemetry import Telemetry
 
-CONFIG = Config(rerun=False)
+CONFIG = Config(rerun=False, sound=False)
 
 
 class DownServer:
@@ -155,6 +155,7 @@ def test_drawing_does_not_deadlock_the_viewer() -> None:
     assert not drawer.is_alive(), "drawing deadlocked on the viewer lock"
     assert viewer.texts is not None
     assert viewer.syncs == 1
+    assert viewer.user_scn.ngeom >= 2  # laser beam and its dot
 
 
 def test_shutdown_signals_set_the_stop_event() -> None:
@@ -247,3 +248,40 @@ def test_hud_text_is_plain_ascii() -> None:
     shown = hud_text("aim_at_target(target=red) → aimed at red: right 30.0°, up 1.2° …")
     assert shown.isascii()
     assert "30.0 deg" in shown
+
+
+class SoundRecorder:
+    def __init__(self) -> None:
+        self.played: list[str] = []
+        self.speeds: list[float] = []
+
+    def shot(self) -> None:
+        self.played.append("shot")
+
+    def hit(self) -> None:
+        self.played.append("hit")
+
+    def motor(self, speed: float) -> None:
+        self.speeds.append(speed)
+
+    def close(self) -> None:
+        pass
+
+
+def test_sounds_follow_the_simulation() -> None:
+    import math
+
+    from voice_turret.world import ShotEvent
+
+    app = _App(CONFIG, ScriptedClient(), threading.Event())
+    recorder = SoundRecorder()
+    app.sound = recorder
+    app.world.fire()
+    app.world.data.joint("pan").qvel[0] = 1.0
+    hit = ShotEvent(shell=0, hit="red", closest="red", closest_distance=0.1, landing=None)
+    app._play_sounds([hit])
+    assert recorder.played == ["shot", "hit"]
+    assert recorder.speeds[-1] == pytest.approx(1.0)
+    app._play_sounds([])
+    assert recorder.played == ["shot", "hit"]
+    assert math.isfinite(recorder.speeds[-1])

@@ -20,7 +20,7 @@ targets right now), [recent] (the operator's last commands and what you did), an
 microphone just picked up).
 
 Angles are degrees: right/left is the turn from straight ahead, up/down is the tilt from level.
-Limits: 170 left or right, 60 up, 10 down.
+The turret turns all the way around; it tilts at most 60 up and 10 down.
 Amounts: a number the operator says is used as is ("left ten" = 10). Otherwise "a tiny bit" = 2,
 "a bit", "slightly", "a little" = 5, "a lot", "far" = 45, and no amount = 15.
 "Center", "straight ahead", "home" = move_to right 0, up 0.

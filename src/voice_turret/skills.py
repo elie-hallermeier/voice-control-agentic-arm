@@ -74,11 +74,21 @@ class SkillsLike(Protocol):
 
 
 def format_angles(right_deg: float, up_deg: float, decimals: int = 0) -> str:
+    """Pan reads as a heading within half a turn either way, however many turns it has made."""
+
     def side(value: float, positive: str, negative: str) -> str:
         value = round(value, decimals)
         return f"{positive if value >= 0 else negative} {abs(value):.{decimals}f}°"
 
-    return f"{side(right_deg, 'right', 'left')}, {side(up_deg, 'up', 'down')}"
+    heading = round(right_deg, decimals) % 360
+    if heading > 180:
+        heading -= 360
+    return f"{side(heading, 'right', 'left')}, {side(up_deg, 'up', 'down')}"
+
+
+def nearest_turn(pan: float, current: float) -> float:
+    """The same heading as `pan`, reached from `current` the shortest way around."""
+    return current + math.remainder(pan - current, math.tau)
 
 
 def format_state_line(
@@ -178,9 +188,8 @@ class Skills:
         return self._move(pan, tilt, arguments.speed)
 
     def _move_to(self, arguments: MoveArguments) -> str:
-        return self._move(
-            -math.radians(arguments.right_deg), math.radians(arguments.up_deg), arguments.speed
-        )
+        pan = nearest_turn(-math.radians(arguments.right_deg), self._turret.state().goal_pan)
+        return self._move(pan, math.radians(arguments.up_deg), arguments.speed)
 
     def _move(self, pan: float, tilt: float, speed: Speed) -> str:
         self._turret.move_to(pan, tilt, speed)
@@ -207,7 +216,7 @@ class Skills:
         if solution is None:
             raise ToolError(f"{target.name} is out of range")
         pan, tilt = solution
-        self._move(pan, tilt, "normal")
+        self._move(nearest_turn(pan, self._turret.state().goal_pan), tilt, "normal")
         angles = format_angles(-math.degrees(pan), math.degrees(tilt), decimals=1)
         distance = float(np.linalg.norm(target.position - pivot))
         result = f"aimed at {target.name}: {angles}, {distance:.1f} m"

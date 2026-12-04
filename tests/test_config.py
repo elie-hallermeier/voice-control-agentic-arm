@@ -11,6 +11,7 @@ def test_defaults(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert config.agent.model == "gemma4:26b-nvfp4"
     assert config.turret.speeds_deg_s["normal"] == 90.0
     assert config.rerun is True
+    assert config.sound is True
 
 
 def test_toml_overrides(tmp_path: Path) -> None:

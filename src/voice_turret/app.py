@@ -2,6 +2,7 @@
 thread, and speech (or typed commands) feeds the brain through the utterance queue."""
 
 import logging
+import math
 import sys
 import threading
 import time
@@ -18,9 +19,10 @@ from voice_turret.ballistics import Point
 from voice_turret.config import Config
 from voice_turret.driver import SimTurret, TurretDriver
 from voice_turret.skills import Skills
+from voice_turret.sound import SoundEffects
 from voice_turret.speech import Ears, SpeechUnavailable, UtteranceQueue, read_text_commands
 from voice_turret.telemetry import Telemetry
-from voice_turret.world import SimWorld
+from voice_turret.world import ShotEvent, SimWorld
 
 log = logging.getLogger("voice_turret")
 
@@ -30,6 +32,9 @@ FRAME_SECONDS = 1 / 60
 MAX_STEPS_PER_FRAME = 50
 TELEMETRY_PERIOD_S = 1 / 30
 TRAIL_LENGTH = 12
+TRACER_COLOR = np.array([1.0, 0.6, 0.1, 0.8], dtype=np.float32)
+LASER_COLOR = np.array([0.85, 0.08, 0.08, 0.5], dtype=np.float32)
+LASER_GLOW = 0.2
 BEACON_COLORS = {
     "LISTENING": (0.2, 0.9, 0.3, 1.0),
     "THINKING": (1.0, 0.7, 0.1, 1.0),
@@ -110,6 +115,8 @@ class _App:
         self.config = config
         self.stopped = stopped
         self.telemetry = Telemetry(config.rerun)
+        self.sound = SoundEffects(config.sound)
+        self.shots_heard = 0
         self.world = SimWorld(
             muzzle_speed=config.turret.muzzle_speed, shot_timeout=config.turret.shot_timeout_s
         )
@@ -163,6 +170,7 @@ class _App:
             self.turret.stop()
             if self.ears is not None:
                 self.ears.close()
+            self.sound.close()
         return 0
 
     def _run_viewer(self) -> None:
@@ -189,8 +197,10 @@ class _App:
             frame_start = time.perf_counter()
             behind = (frame_start - wall_start) - (self.world.data.time - sim_start)
             steps = min(MAX_STEPS_PER_FRAME, int(behind / self.world.dt))
+            events = []
             for _ in range(max(steps, 0)):
-                self.turret.tick()
+                events += self.turret.tick()
+            self._play_sounds(events)
             if steps >= MAX_STEPS_PER_FRAME:
                 wall_start, sim_start = frame_start, self.world.data.time
             if self.world.data.time >= next_telemetry:
@@ -204,7 +214,7 @@ class _App:
         status = self._status()
         with viewer.lock():
             self.world.model.geom_rgba[self.world.model.geom("beacon").id] = BEACON_COLORS[status]
-            self._draw_trails(viewer.user_scn)
+            self._draw_laser_and_trails(viewer.user_scn)
         # set_texts takes the viewer lock itself, so it must run outside the block above.
         viewer.set_texts(
             [
@@ -223,30 +233,34 @@ class _App:
         )
         viewer.sync()
 
-    def _draw_trails(self, scene: Any) -> None:
+    def _draw_laser_and_trails(self, scene: Any) -> None:
+        """Extra geoms drawn on top of the model: the aiming laser and the shells' tracer trails."""
+        scene.ngeom = 0
+        start, end = self.world.laser()
+        _add_geom(scene, mujoco.mjtGeom.mjGEOM_LINE, LASER_COLOR, start, end, 2, LASER_GLOW)
+        _add_geom(scene, mujoco.mjtGeom.mjGEOM_SPHERE, LASER_COLOR, end, end, 0.025, LASER_GLOW)
         shells = self.world.active_shells()
         for shell in list(self.trails):
             if shell not in shells:
                 del self.trails[shell]
         for shell, position in shells.items():
             self.trails.setdefault(shell, deque(maxlen=TRAIL_LENGTH)).append(position)
-        scene.ngeom = 0
         for trail in self.trails.values():
             for start, end in pairwise(trail):
-                if scene.ngeom >= scene.maxgeom:
-                    return
-                geom = scene.geoms[scene.ngeom]
-                color = np.array([1.0, 0.6, 0.1, 0.8], dtype=np.float32)
-                mujoco.mjv_initGeom(
-                    geom,
-                    mujoco.mjtGeom.mjGEOM_CAPSULE,
-                    np.zeros(3),
-                    np.zeros(3),
-                    np.eye(3).ravel(),
-                    color,
+                _add_geom(
+                    scene, mujoco.mjtGeom.mjGEOM_CAPSULE, TRACER_COLOR, start, end, width=0.012
                 )
-                mujoco.mjv_connector(geom, mujoco.mjtGeom.mjGEOM_CAPSULE, 0.012, start, end)
-                scene.ngeom += 1
+
+    def _play_sounds(self, events: list[ShotEvent]) -> None:
+        """Gunshot for each new shot, steel ring for each hit, motor whine at the turret's speed."""
+        if self.world.shots_fired > self.shots_heard:
+            self.shots_heard = self.world.shots_fired
+            self.sound.shot()
+        for event in events:
+            if event.hit:
+                self.sound.hit()
+        pan_speed, tilt_speed = self.world.joint_velocities()
+        self.sound.motor(math.hypot(pan_speed, tilt_speed))
 
     def _status(self) -> str:
         if self.turret.state().estop:
@@ -303,3 +317,25 @@ class _App:
     def _on_tool(self, outcome: ToolOutcome) -> None:
         self.last_action = f"{describe_call(outcome.name, outcome.arguments)} → {outcome.text}"
         self.telemetry.tool(outcome)
+
+
+def _add_geom(
+    scene: Any,
+    geom_type: int,
+    color: Any,
+    start: Point,
+    end: Point,
+    width: float,
+    glow: float = 0.6,
+) -> None:
+    """Append a glowing geom to the viewer's scene: a sphere at `end`, or a line/capsule from
+    `start` to `end`. Silently skipped when the scene is full."""
+    if scene.ngeom >= scene.maxgeom:
+        return
+    geom = scene.geoms[scene.ngeom]
+    size = np.array([width, 0.0, 0.0])
+    mujoco.mjv_initGeom(geom, geom_type, size, end, np.eye(3).ravel(), color)
+    if geom_type != mujoco.mjtGeom.mjGEOM_SPHERE:
+        mujoco.mjv_connector(geom, geom_type, width, start, end)
+    geom.emission = glow
+    scene.ngeom += 1

@@ -69,6 +69,8 @@ def test_recording_skills_use_the_real_argument_checks() -> None:
     with pytest.raises(ToolError, match=r"^invalid arguments"):
         skills.execute("move_by", {"right_deg": "abc", "up_deg": 0})
     assert skills.execute("move_by", {"right_deg": 10, "up_deg": 5}) == "now at right 10°, up 5°"
+    assert skills.execute("move_by", {"right_deg": 190, "up_deg": 0}) == "now at left 160°, up 5°"
+    assert skills.execute("move_to", {"right_deg": 10, "up_deg": 5}) == "now at right 10°, up 5°"
     assert skills.state_line().startswith(
         "[state] aim right 10°, up 5° · e-stop off · standing: red"
     )

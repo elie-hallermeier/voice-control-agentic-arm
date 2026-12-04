@@ -23,13 +23,13 @@ def test_move_to_settles_within_tolerance(running_turret: SimTurret) -> None:
     assert math.degrees(state.tilt) == pytest.approx(20, abs=0.5)
 
 
-def test_move_is_clamped(running_turret: SimTurret) -> None:
+def test_tilt_is_clamped_but_pan_is_not(running_turret: SimTurret) -> None:
     running_turret.move_to(math.radians(-200), math.radians(90))
-    assert running_turret.wait_until_settled(5.0)
+    assert running_turret.wait_until_settled(8.0)
     state = running_turret.state()
-    assert state.goal_pan == pytest.approx(math.radians(-170))
+    assert state.goal_pan == pytest.approx(math.radians(-200))
     assert state.goal_tilt == pytest.approx(math.radians(60))
-    assert math.degrees(state.pan) == pytest.approx(-170, abs=0.5)
+    assert math.degrees(state.pan) == pytest.approx(-200, abs=0.5)
 
 
 def test_stop_halts_between_start_and_goal(running_turret: SimTurret) -> None:

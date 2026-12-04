@@ -68,7 +68,7 @@ def test_model_names_and_limits(world: SimWorld) -> None:
     for kind, name in names:
         assert mujoco.mj_name2id(world.model, kind, name) >= 0, name
     pan_range, tilt_range = world.joint_limits()
-    assert pan_range == pytest.approx((math.radians(-170), math.radians(170)))
+    assert pan_range == (-math.inf, math.inf)
     assert tilt_range == pytest.approx((math.radians(-10), math.radians(60)))
     assert world.pivot == pytest.approx([0, 0, 1.3])
     assert world.barrel_length == pytest.approx(1.16)
@@ -175,3 +175,30 @@ def test_muzzle_flash_shows_briefly(world: SimWorld) -> None:
     step_for(world, 0.2)
     assert world.model.geom_rgba[flash][3] == 0
     assert not world.model.light_active[light]
+
+
+def test_pan_turns_all_the_way_around(world: SimWorld) -> None:
+    world.set_servo_targets(2 * math.pi + 0.5, 0.0)
+    step_for(world, 4.0)
+    assert world.joint_positions()[0] == pytest.approx(2 * math.pi + 0.5, abs=0.01)
+
+
+def test_laser_stops_on_what_it_points_at(world: SimWorld) -> None:
+    step_for(world, 0.5)
+    red = target(world, "red")
+    solution = aim_solution(red, world.pivot, world.barrel_length, 40.0)
+    assert solution is not None
+    hold_turret_at(world, *solution)
+    start, end = world.laser()
+    assert np.linalg.norm(start - world.data.site("muzzle").xpos) < 1e-6
+    assert np.linalg.norm(end - red) < 0.4
+    hold_turret_at(world, 0.0, math.radians(60))
+    start, end = world.laser(max_range=40.0)
+    assert np.linalg.norm(end - start) == pytest.approx(40.0)
+
+
+def test_shots_fired_counts_each_shot(world: SimWorld) -> None:
+    assert world.shots_fired == 0
+    world.fire()
+    world.fire()
+    assert world.shots_fired == 2

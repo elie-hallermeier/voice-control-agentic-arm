@@ -4,6 +4,7 @@ Not thread-safe: only the simulation thread may call it."""
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import mujoco
 import numpy as np
@@ -58,6 +59,7 @@ class SimWorld:
         self._pan_actuator = model.actuator("pan_servo").id
         self._tilt_actuator = model.actuator("tilt_servo").id
         self._muzzle_site = model.site("muzzle").id
+        self._tilt_body = model.body("tilt_link").id
         self._plate_bodies = {name: model.body(f"target_{name}").id for name in self.TARGETS}
         self._plate_joints = {name: model.joint(f"target_{name}") for name in self.TARGETS}
         self._target_by_geom = {
@@ -84,6 +86,7 @@ class SimWorld:
         model.geom_rgba[self._flash_geoms, 3] = 0.0
         self._flash_light = model.light("muzzle_flash").id
         self._flash_until = -math.inf
+        self.shots_fired = 0
 
         mujoco.mj_forward(model, self.data)
         self.pivot: Point = self.data.joint("tilt").xanchor.copy()
@@ -92,9 +95,15 @@ class SimWorld:
         )
 
     def joint_limits(self) -> tuple[tuple[float, float], tuple[float, float]]:
-        pan_low, pan_high = self._pan_joint.range
-        tilt_low, tilt_high = self._tilt_joint.range
-        return (float(pan_low), float(pan_high)), (float(tilt_low), float(tilt_high))
+        """Each joint's (low, high) in radians; a joint without limits gives (-inf, inf)."""
+
+        def limits(joint: Any) -> tuple[float, float]:
+            if not self.model.jnt_limited[joint.id]:
+                return -math.inf, math.inf
+            low, high = joint.range
+            return float(low), float(high)
+
+        return limits(self._pan_joint), limits(self._tilt_joint)
 
     def joint_positions(self) -> tuple[float, float]:
         qpos = self.data.qpos
@@ -121,6 +130,7 @@ class SimWorld:
         self.data.qvel[velocity : velocity + 3] = direction * self.muzzle_speed
         self.data.qvel[self._recoil_velocity] = -self._recoil_speed
         self._flash_until = self.data.time + MUZZLE_FLASH_S
+        self.shots_fired += 1
         self._flights[shell] = _Flight(fired_at=self.data.time)
         return shell
 
@@ -149,6 +159,17 @@ class SimWorld:
 
     def active_shells(self) -> dict[int, Point]:
         return {shell: self.data.xpos[self._shell_bodies[shell]].copy() for shell in self._flights}
+
+    def laser(self, max_range: float = 40.0) -> tuple[Point, Point]:
+        """The aiming laser: from the muzzle along the barrel to the first thing it hits."""
+        start = self.data.site_xpos[self._muzzle_site].copy()
+        direction = self.data.site_xmat[self._muzzle_site].reshape(3, 3)[:, 0].copy()
+        hit_geom = np.array([-1], dtype=np.int32)
+        distance = mujoco.mj_ray(
+            self.model, self.data, start, direction, None, 1, self._tilt_body, hit_geom
+        )
+        reach = distance if 0 <= distance < max_range else max_range
+        return start, start + direction * reach
 
     def _is_upright(self, body: int) -> bool:
         return bool(self.data.xmat[body][8] > UPRIGHT_MIN)

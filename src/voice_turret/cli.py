@@ -40,6 +40,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--headless", action="store_true", help="no 3D viewer")
     parser.add_argument("--model", help="Ollama model, e.g. qwen3.5:4b-mlx")
     parser.add_argument("--no-rerun", action="store_true", help="don't open the Rerun dashboard")
+    parser.add_argument("--no-sound", action="store_true", help="no motor and gunshot sounds")
     parser.add_argument("--config", type=Path, help="settings file (default: ./voice_turret.toml)")
     options = parser.parse_args(arguments)
 
@@ -52,6 +53,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         config = replace(config, agent=replace(config.agent, model=options.model))
     if options.no_rerun:
         config = replace(config, rerun=False)
+    if options.no_sound:
+        config = replace(config, sound=False)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s", datefmt="%H:%M:%S")
     logging.getLogger("httpx").setLevel(logging.WARNING)

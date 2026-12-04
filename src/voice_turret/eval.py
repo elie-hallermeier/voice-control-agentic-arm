@@ -136,7 +136,7 @@ class RecordingSkills:
         return f"now at {format_angles(*self.aim)}"
 
     def _point(self, right_deg: float, up_deg: float) -> None:
-        self.aim = (min(max(right_deg, -170), 170), min(max(up_deg, -10), 60))
+        self.aim = (right_deg, min(max(up_deg, -10), 60))
         self.aimed_at = None
 
 

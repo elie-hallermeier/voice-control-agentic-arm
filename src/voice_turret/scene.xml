@@ -61,7 +61,8 @@
 
     <!-- Pan stage: turntable, electronics housing at the back, trunnion cheeks either side of the gun. -->
     <body name="pan_link" pos="0 0 0.96" childclass="turret">
-      <joint name="pan" type="hinge" axis="0 0 1" range="-170 170"/>
+      <!-- Slip ring: the turret turns all the way around, any number of times. -->
+      <joint name="pan" type="hinge" axis="0 0 1"/>
       <geom name="turntable" type="cylinder" size="0.3 0.035" pos="0 0 0.035" material="steel_dark" mass="4"/>
       <geom name="housing" type="box" size="0.13 0.23 0.13" pos="-0.27 0 0.2" material="armor" mass="6"/>
       <geom name="housing_lid" type="box" size="0.12 0.21 0.012" pos="-0.27 0 0.342" material="armor_dark" mass="0.3"/>
@@ -145,7 +146,7 @@
   </worldbody>
 
   <actuator>
-    <position name="pan_servo" joint="pan" kp="10000" dampratio="1" inheritrange="1" forcerange="-400 400"/>
+    <position name="pan_servo" joint="pan" kp="10000" dampratio="1" forcerange="-400 400"/>
     <position name="tilt_servo" joint="tilt" kp="10000" dampratio="1" inheritrange="1" forcerange="-400 400"/>
   </actuator>
 </mujoco>

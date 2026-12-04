@@ -38,6 +38,8 @@ def test_format_angles_signs() -> None:
     assert format_angles(0, 0) == "right 0°, up 0°"
     assert format_angles(-0.3, 0.2) == "right 0°, up 0°"
     assert format_angles(30, 1.23, decimals=1) == "right 30.0°, up 1.2°"
+    assert format_angles(190, 0) == "left 170°, up 0°"
+    assert format_angles(-370, 0) == "left 10°, up 0°"
 
 
 def test_tool_schemas_shape(skills: Skills) -> None:
@@ -68,9 +70,28 @@ def test_move_by_is_relative(skills: Skills) -> None:
     assert skills.execute("move_by", {"right_deg": 10, "up_deg": 5}) == "now at right 20°, up 10°"
 
 
-def test_move_to_clamps_and_says_so(skills: Skills) -> None:
-    result = skills.execute("move_to", {"right_deg": 200, "up_deg": 0})
-    assert result == "now at right 170°, up 0° (clamped to limits)"
+def test_move_to_clamps_tilt_and_says_so(skills: Skills) -> None:
+    result = skills.execute("move_to", {"right_deg": 0, "up_deg": 90})
+    assert result == "now at right 0°, up 60° (clamped to limits)"
+
+
+def test_keeps_turning_past_half_a_turn(skills: Skills) -> None:
+    assert skills.execute("move_by", {"right_deg": 180, "up_deg": 0}) == "now at right 180°, up 0°"
+    assert skills.execute("move_by", {"right_deg": 15, "up_deg": 0}) == "now at left 165°, up 0°"
+
+
+def test_move_to_takes_the_shortest_way_around(skills: Skills, running_turret: SimTurret) -> None:
+    skills.execute("move_to", {"right_deg": 170, "up_deg": 0})
+    before = running_turret.state().goal_pan
+    assert skills.execute("move_to", {"right_deg": -170, "up_deg": 0}) == "now at left 170°, up 0°"
+    assert abs(math.degrees(running_turret.state().goal_pan - before)) == pytest.approx(20)
+
+
+def test_aim_takes_the_shortest_way_around(skills: Skills, running_turret: SimTurret) -> None:
+    skills.execute("move_by", {"right_deg": 360, "up_deg": 0})
+    skills.execute("aim_at_target", {"target": "red"})
+    assert math.degrees(running_turret.state().goal_pan) == pytest.approx(-390, abs=0.5)
+    assert skills.execute("fire", {}) == "hit red"
 
 
 def test_invalid_arguments(skills: Skills) -> None:

@@ -4,7 +4,9 @@ Talk to a robotic turret and watch it respond in a physics simulation. Say "go r
 up" or "shoot the red one": on-device speech recognition hears you, a local LLM turns your words
 into tool calls, and a MuJoCo-simulated turret moves, aims and fires at targets on a test range.
 The turret is modeled on a remote weapon station: armored housing, sight pod, ammo box, a
-jacketed barrel that recoils on a spring-damped slide, and a muzzle flash. Everything runs on
+jacketed barrel that recoils on a spring-damped slide, and a muzzle flash. Sound is synthesized
+in code: a servo whine that follows how fast the turret turns, a gunshot, and a steel ring
+when a plate is hit. Everything runs on
 your machine; nothing goes to the cloud.
 
 ```text
@@ -68,6 +70,7 @@ access. Allow it for the terminal app you run from.
 | `make text` | Type commands in the terminal instead of speaking. |
 | `.venv/bin/voice-turret --model qwen3.5:4b-mlx` | Another Ollama model. |
 | `.venv/bin/voice-turret --no-rerun` | Without the dashboard. |
+| `.venv/bin/voice-turret --no-sound` | Without the motor and gunshot sounds. |
 | `.venv/bin/voice-turret --text --headless --no-rerun` | No windows at all (scripts, CI). |
 
 On macOS the viewer must run under MuJoCo's `mjpython` launcher; `voice-turret` switches to it by
@@ -93,6 +96,7 @@ Chatter ("what a nice day", "I'll fire him tomorrow") is ignored.
 | 8 | Mute or unmute the microphone. |
 | 9 | Stand the targets back up. |
 
+The red aiming laser shows where the barrel points, so even small moves are easy to see.
 The light on the back of the turret shows its state: green listening, amber thinking, grey
 muted, red e-stop. The top-left overlay shows what was heard and the last action. Press `]` to
 cycle to the turret's bore-sight camera.
@@ -103,6 +107,7 @@ cycle to the turret's bore-sight camera.
 
 ```toml
 rerun = true
+sound = true
 
 [agent]
 model = "gemma4:26b-nvfp4"
@@ -140,7 +145,8 @@ then red"), and "go right a bit and up" reads the "up" as the default 15°.
 
 ## Safety
 
-Joint limits are enforced in the robot model, the servo command range and the tools. Fire has a
+The turret turns all the way around like a real slip-ring mount; tilt limits are enforced in
+the robot model, the servo command range and the tools. Fire has a
 cooldown (0.3 s) and a cap (5 shots per command). The agent stops after 4 model calls per
 command, and every wait has a timeout. Voice "stop" halts at once without the LLM; the Space
 e-stop latches.

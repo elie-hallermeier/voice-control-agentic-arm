@@ -54,6 +54,7 @@ class Config:
     agent: AgentConfig = field(default_factory=AgentConfig)
     speech: SpeechConfig = field(default_factory=SpeechConfig)
     rerun: bool = True
+    sound: bool = True
 
 
 def load_config(path: Path | None = None) -> Config:

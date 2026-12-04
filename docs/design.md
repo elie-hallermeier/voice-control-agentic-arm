@@ -115,8 +115,12 @@ Frames follow ROS REP-103: x forward, y left, z up, SI units, radians internally
   momentum when it fires; a 50 ms muzzle flash (geoms plus a point light) shows at the same
   time. The `muzzle` site is 1.16 m from the tilt pivot, and `turret_cam` is a bore sight just
   past it.
-- **Limits:** pan ±170°, tilt −10°…+60°. Enforced by the MJCF joint ranges, the actuator
-  control ranges, and the skills layer (three layers, as on real robots).
+- **Limits:** pan turns all the way around, any number of times (a slip ring, as on real
+  remote weapon stations); absolute aims take the shortest way around and angles are reported
+  within ±180°. Tilt is limited to −10°…+60°, enforced by the MJCF joint range, the actuator
+  control range and the skills layer (three layers, as on real robots).
+- **Aiming laser:** the viewer draws a red beam from the muzzle along the barrel to the first
+  thing it hits (a MuJoCo ray cast), so even a 5° nudge is easy to see.
 - **Actuators:** MuJoCo `position` actuators with critical damping and force limits, which
   behave like hobby/industrial servos.
 - **Targets:** 4 colored plates (red, green, blue, yellow) on posts at different bearings
@@ -260,6 +264,11 @@ industrial "stop" vs "emergency stop":
   muted, red e-stop), a top-left overlay with the status, what was heard (live while you
   speak) and the last action, shell tracer trails, and a bore-sight camera at the muzzle
   (cycle cameras with `]`).
+- **Sound (on by default, `--no-sound` to disable):** synthesized in `sound.py`, no audio
+  files. A servo whine whose pitch and volume follow the turret's angular speed, a gunshot
+  (crack, boom, rumble, one echo) on every shot, and a steel ring on every hit. Played through
+  one mixing output stream. Fed through the speech recognizer, none of them produce text, so
+  the turret can't trigger itself.
 - **Shutdown:** closing the viewer, Ctrl+C or SIGTERM stops everything cleanly.
 - **Terminal:** concise color log: caption → heard → tool calls → result → latency.
 - **Rerun dashboard (on by default, `--no-rerun` to disable):** time series of pan/tilt
