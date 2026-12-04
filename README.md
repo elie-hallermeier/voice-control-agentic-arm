@@ -27,7 +27,7 @@ flowchart LR
     Skills[Skills<br/>move_by, move_to, aim_at_target, fire, reset_targets] --> Driver
     Driver[TurretDriver HAL<br/>SimTurret: servo-style motion] --> World
     Safety --> Driver
-    World[MuJoCo world<br/>500 Hz physics, shells, hits] --> Viewer[MuJoCo viewer]
+    World[MuJoCo world<br/>1 kHz physics, shells, hits] --> Viewer[MuJoCo viewer]
     Ears & Brain & Driver -.-> Telemetry[Rerun dashboard + terminal log]
 ```
 

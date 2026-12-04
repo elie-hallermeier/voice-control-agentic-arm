@@ -37,7 +37,7 @@ log = logging.getLogger("voice_turret")
 KEYS = {"estop": 32, "mute": ord("8"), "reset_targets": ord("9")}  # Space, 8, 9 (GLFW codes)
 KEY_LEGEND = ("Space\n8\n9", "e-stop (press again to release)\nmute microphone\nreset targets")
 FRAME_SECONDS = 1 / 60
-MAX_STEPS_PER_FRAME = 50
+MAX_STEPS_PER_FRAME = 100  # 0.1 s of simulation
 TELEMETRY_PERIOD_S = 1 / 30
 TRAIL_LENGTH = 12
 TRACER_COLOR = np.array([1.0, 0.6, 0.1, 0.8], dtype=np.float32)

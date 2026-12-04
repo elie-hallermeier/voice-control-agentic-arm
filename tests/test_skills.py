@@ -114,9 +114,15 @@ def test_unknown_tool_and_target(skills: Skills) -> None:
 
 
 @pytest.mark.parametrize("name", ["red", "green", "blue", "yellow"])
-def test_aim_and_fire_hits_every_target(skills: Skills, name: str) -> None:
+def test_aim_and_fire_knocks_down_every_target(
+    skills: Skills, running_turret: SimTurret, name: str
+) -> None:
     assert skills.execute("aim_at_target", {"target": name}).startswith(f"aimed at {name}: ")
     assert skills.execute("fire", {}) == f"hit {name}"
+    deadline = time.monotonic() + 5
+    while any(t.name == name and t.standing for t in running_turret.targets()):
+        assert time.monotonic() < deadline, f"{name} was hit but is still standing"
+        time.sleep(0.01)
 
 
 def test_miss_reports_the_closest_target(skills: Skills) -> None:

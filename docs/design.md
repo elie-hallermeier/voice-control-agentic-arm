@@ -89,7 +89,7 @@ flowchart LR
         Skills[Skills<br/>move_by, move_to, aim_at_target, fire, reset_targets] --> Driver
         Driver[Turret driver HAL<br/>SimTurret: setpoint generator] --> Sim
         Safety --> Driver
-        Sim[MuJoCo world<br/>physics 500 Hz, projectiles, hit detection] --> Viewer[MuJoCo viewer 60 Hz]
+        Sim[MuJoCo world<br/>physics 1 kHz, projectiles, hit detection] --> Viewer[MuJoCo viewer 60 Hz]
         Ears & Brain & Driver & Sim -.-> Telemetry[Rerun telemetry]
     end
 ```

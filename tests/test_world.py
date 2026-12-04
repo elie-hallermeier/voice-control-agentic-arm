@@ -107,15 +107,24 @@ def test_fire_spawns_at_muzzle(world: SimWorld) -> None:
     assert speed == pytest.approx(40, abs=0.5)
 
 
-def test_shot_at_plate_registers_hit_and_topples(world: SimWorld) -> None:
+@pytest.mark.parametrize("name", list(TARGET_LAYOUT))
+def test_shot_at_plate_registers_hit_and_topples(world: SimWorld, name: str) -> None:
     step_for(world, 0.5)
-    solution = aim_solution(target(world, "red"), world.pivot, world.barrel_length, 40.0)
+    solution = aim_solution(target(world, name), world.pivot, world.barrel_length, 40.0)
     assert solution is not None
     hold_turret_at(world, *solution)
     world.fire()
-    assert step_until_shot_event(world).hit == "red"
+    assert step_until_shot_event(world).hit == name
     step_for(world, 3.0)
-    assert not standing(world, "red")
+    assert not standing(world, name)
+
+
+def test_physics_step_is_short_enough_to_stop_shells(world: SimWorld) -> None:
+    # A shell must first touch a plate while its centre is still in the front half. A step that
+    # lands it past the middle makes the contact push it out the back: a hit that moves nothing.
+    plate_half_thickness = world.model.geom("target_red_plate").size[0]
+    shell_radius = world.model.geom("shell_0").size[0]
+    assert world.muzzle_speed * world.dt < plate_half_thickness + shell_radius
 
 
 def test_reset_targets(world: SimWorld) -> None:
