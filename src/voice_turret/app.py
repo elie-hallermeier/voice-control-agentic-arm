@@ -18,10 +18,12 @@ from voice_turret.agent import Agent, ChatClient, ToolOutcome, describe_call
 from voice_turret.ballistics import Point
 from voice_turret.config import Config
 from voice_turret.driver import SimTurret, TurretDriver
+from voice_turret.narration import outcome, readback
 from voice_turret.skills import Skills
 from voice_turret.sound import SoundEffects
 from voice_turret.speech import Ears, SpeechUnavailable, UtteranceQueue, read_text_commands
 from voice_turret.telemetry import Telemetry
+from voice_turret.voice import Voice
 from voice_turret.world import ShotEvent, SimWorld
 
 log = logging.getLogger("voice_turret")
@@ -116,6 +118,7 @@ class _App:
         self.stopped = stopped
         self.telemetry = Telemetry(config.rerun)
         self.sound = SoundEffects(config.sound)
+        self.voice = Voice(config.voice)
         self.shots_heard = 0
         self.world = SimWorld(
             muzzle_speed=config.turret.muzzle_speed, shot_timeout=config.turret.shot_timeout_s
@@ -124,12 +127,18 @@ class _App:
         self.skills = Skills(self.turret, self.turret, config.turret, self.turret.reset_targets)
         self.queue = UtteranceQueue()
         self.agent = Agent(
-            client, self.skills, config.agent, pending=self.queue.has_pending, on_tool=self._on_tool
+            client,
+            self.skills,
+            config.agent,
+            pending=self.queue.has_pending,
+            on_tool=self._on_tool,
+            on_plan=self._on_plan,
         )
         self.ears: Ears | None = None
         self.muted = False
         self.heard = ""
         self.last_action = ""
+        self.turret_says = ""
         self.trails: dict[int, deque[Point]] = {}
 
     def run(self, text_mode: bool, headless: bool, stdin: TextIO) -> int:
@@ -147,7 +156,13 @@ class _App:
             threading.Thread(target=self._read_typed_commands, args=(stdin,), daemon=True).start()
             self.telemetry.event("listening (type a command and press Enter)")
         else:
-            self.ears = Ears(self.config.speech, self.queue, self._halt, self._on_caption)
+            self.ears = Ears(
+                self.config.speech,
+                self.queue,
+                self._halt,
+                self._on_caption,
+                heard_while_speaking=self.voice.heard_while_speaking,
+            )
             try:
                 self.ears.start()
             except SpeechUnavailable as error:
@@ -221,8 +236,8 @@ class _App:
                 (
                     mujoco.mjtFontScale.mjFONTSCALE_150,
                     mujoco.mjtGridPos.mjGRID_TOPLEFT,
-                    "Status\nHeard\nLast action",
-                    hud_text(f"{status}\n{self.heard}\n{self.last_action}"),
+                    "Status\nHeard\nTurret says\nLast action",
+                    hud_text(f"{status}\n{self.heard}\n{self.turret_says}\n{self.last_action}"),
                 ),
                 (
                     mujoco.mjtFontScale.mjFONTSCALE_100,
@@ -279,20 +294,22 @@ class _App:
             self.skills.begin_turn()
             try:
                 result = self.agent.handle(utterance.text)
+                self.telemetry.turn(result)
+                said = outcome(result)
+                if said:
+                    self._speak(said)
+                self.telemetry.latency("speech_to_text", utterance.heard_at - utterance.ended_at)
+                if result.llm_seconds:
+                    self.telemetry.latency("llm_first_response", result.llm_seconds[0])
+                if result.first_action_at is not None:
+                    self.telemetry.latency(
+                        "heard_to_motion", result.first_action_at - utterance.ended_at
+                    )
+                self.telemetry.latency("turn_total", time.perf_counter() - utterance.ended_at)
             except Exception as error:  # a model or network failure must not stop the brain
                 self.telemetry.event(f"brain error: {error}", "ERROR")
-                continue
             finally:
                 self.queue.task_done()
-            self.telemetry.turn(result)
-            self.telemetry.latency("speech_to_text", utterance.heard_at - utterance.ended_at)
-            if result.llm_seconds:
-                self.telemetry.latency("llm_first_response", result.llm_seconds[0])
-            if result.first_action_at is not None:
-                self.telemetry.latency(
-                    "heard_to_motion", result.first_action_at - utterance.ended_at
-                )
-            self.telemetry.latency("turn_total", time.perf_counter() - utterance.ended_at)
 
     def _read_typed_commands(self, stdin: TextIO) -> None:
         read_text_commands(self.queue, self._halt, self.stopped, stdin)
@@ -304,6 +321,7 @@ class _App:
         self.agent.abort()
         self.queue.clear()
         self.telemetry.event("stop")
+        self._speak("Holding position.")
 
     def _toggle_mute(self) -> bool:
         assert self.ears is not None
@@ -313,6 +331,15 @@ class _App:
     def _on_caption(self, text: str) -> None:
         self.heard = f"{text} …"
         self.telemetry.caption(text)
+
+    def _on_plan(self, calls: list[tuple[str, dict[str, Any]]]) -> None:
+        self._speak(readback(calls))
+
+    def _speak(self, text: str) -> None:
+        """Tell the operator something: out loud, in the terminal, and in the viewer overlay."""
+        self.turret_says = text
+        self.telemetry.say(text)
+        self.voice.say(text)
 
     def _on_tool(self, outcome: ToolOutcome) -> None:
         self.last_action = f"{describe_call(outcome.name, outcome.arguments)} → {outcome.text}"

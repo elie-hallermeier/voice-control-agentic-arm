@@ -124,12 +124,14 @@ class Ears:
         on_caption: Callable[[str], None],
         *,
         transcriber_factory: Callable[[SpeechConfig], Any] | None = None,
+        heard_while_speaking: Callable[[float, float], bool] = lambda started, ended: False,
     ) -> None:
         self._config = config
         self._queue = queue
         self._on_stop = on_stop
         self._on_caption = on_caption
         self._transcriber_factory = transcriber_factory or _moonshine_microphone
+        self._heard_while_speaking = heard_while_speaking
         self._transcriber: Any = None
         self._listening_since = 0.0
         self._muted = False
@@ -155,7 +157,13 @@ class Ears:
 
     def _on_line(self, line: Any) -> None:
         # Line times count from when the microphone started, so they give the moment speech ended.
-        self.handle_line(line.text, self._listening_since + line.start_time + line.duration)
+        ended_at = self._listening_since + line.start_time + line.duration
+        if self._heard_while_speaking(ended_at - line.duration, ended_at):
+            # Most likely the turret's own voice. It never says a stop phrase, so a stop is yours.
+            if split_stop(line.text)[0]:
+                self._on_stop()
+            return
+        self.handle_line(line.text, ended_at)
 
     def toggle_mute(self) -> bool:
         self._muted = not self._muted

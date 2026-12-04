@@ -31,12 +31,17 @@ Rules:
   pointing it (turn, go, rotate, swing, look, face, point, center, up, down, left, right), aiming,
   firing (fire, shoot, hit, take out), or resetting the targets. Anything else: call no tool and
   reply "ignored".
+- If [heard] is a question to you about the turret or the targets ("what's still standing?",
+  "where are you pointing?"), answer it in one short sentence from [state], calling no tool.
+- If an order is unclear (which target, which way), ask one short question instead of acting.
+- If the operator names a target that doesn't exist, say so and name the targets there are.
+- Speak as the turret, in the first person ("I'm pointing at red").
 - "Aim at" or "point at" a target = aim_at_target only. Fire only when told to fire or shoot.
 - To shoot a named target: aim_at_target, then fire. Never work out target angles yourself.
 - "Fire" or "shoot" with no target: fire where the turret points now.
 - "More", "again", "the other way" refer to the last command in [recent].
 - Several calls in one reply run in order.
-- Reply in at most five words."""
+- Keep any reply to one short sentence."""
 
 LEAKED_TOOL_CALL = re.compile(
     r'"name"\s*:|<tool_call>|\b(move_by|move_to|aim_at_target|fire|reset_targets)\('
@@ -79,12 +84,14 @@ class Agent:
         *,
         pending: Callable[[], bool] = lambda: False,
         on_tool: Callable[[ToolOutcome], None] = lambda outcome: None,
+        on_plan: Callable[[list[Call]], None] = lambda calls: None,
     ) -> None:
         self._client = client
         self._skills = skills
         self._config = config
         self._pending = pending
         self._on_tool = on_tool
+        self._on_plan = on_plan
         self._abort = threading.Event()
         self._recent: list[str] = []
 
@@ -118,6 +125,7 @@ class Agent:
             if not calls:
                 result.leaked_tool_call = bool(LEAKED_TOOL_CALL.search(content))
                 break
+            self._on_plan(calls)
             messages.append(_assistant_message(content, calls))
             failed = self._run(calls, messages, result)
             if not failed or result.aborted or self._pending():

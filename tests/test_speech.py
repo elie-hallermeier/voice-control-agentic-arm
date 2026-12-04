@@ -218,3 +218,22 @@ def test_silent_microphone_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
     noise = np.random.default_rng(0).normal(0, 0.001, (8000, 1))
     monkeypatch.setattr(sounddevice, "rec", lambda frames, **kwargs: noise)
     assert speech._moonshine_microphone(SpeechConfig()) is not None
+
+
+def test_while_the_turret_talks_only_stop_gets_through() -> None:
+    mic, queue, stops = FakeMic(), UtteranceQueue(), []
+    ears = Ears(
+        SpeechConfig(),
+        queue,
+        on_stop=lambda: stops.append(1),
+        on_caption=lambda text: None,
+        transcriber_factory=lambda config: mic,
+        heard_while_speaking=lambda started, ended: True,
+    )
+    ears.start()
+    mic.callbacks["line"](
+        SimpleNamespace(text="Turning right 15 degrees.", start_time=0.0, duration=1.0)
+    )
+    assert not queue.has_pending()
+    mic.callbacks["line"](SimpleNamespace(text="stop!", start_time=1.0, duration=0.3))
+    assert stops == [1]

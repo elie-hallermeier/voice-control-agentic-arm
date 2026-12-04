@@ -71,6 +71,7 @@ access. Allow it for the terminal app you run from.
 | `.venv/bin/voice-turret --model qwen3.5:4b-mlx` | Another Ollama model. |
 | `.venv/bin/voice-turret --no-rerun` | Without the dashboard. |
 | `.venv/bin/voice-turret --no-sound` | Without the motor and gunshot sounds. |
+| `.venv/bin/voice-turret --no-voice` | The turret doesn't talk back (it still shows its messages). |
 | `.venv/bin/voice-turret --text --headless --no-rerun` | No windows at all (scripts, CI). |
 
 On macOS the viewer must run under MuJoCo's `mjpython` launcher; `voice-turret` switches to it by
@@ -87,6 +88,22 @@ itself. Ctrl+C or closing the viewer shuts down cleanly.
   "go left, stop" cancels the move.
 
 Chatter ("what a nice day", "I'll fire him tomorrow") is ignored.
+
+### It talks back
+
+Like a radio readback, the turret says what it understood before it acts, then what happened,
+out loud and in the viewer's "Turret says" line:
+
+```text
+you: shoot the red one          turret: Aiming at red, firing.  ...  Hit red.
+you: where are you pointing     turret: I'm pointing right 30°, up 1°.
+you: shoot the purple one       turret: I don't see a purple target; the targets are ...
+you: aim at the target          turret: Which target should I aim at?
+```
+
+The readback and results are built from the actual tool calls, so what it says always matches
+what it did; the model only writes answers and clarifying questions. While it talks, the mic
+ignores everything except "stop", so it never obeys its own voice and your stop always works.
 
 ### Keys in the viewer
 

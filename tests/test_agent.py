@@ -133,3 +133,14 @@ def test_on_tool_reports_each_outcome_live() -> None:
     reported = []
     Agent(client, FakeSkills(), CONFIG, on_tool=reported.append).handle("fire twice")
     assert [outcome.name for outcome in reported] == ["fire", "fire"]
+
+
+def test_plan_is_announced_before_anything_runs() -> None:
+    client = ScriptedClient(tool_calls(("aim_at_target", {"target": "red"}), ("fire", {})))
+    events: list[object] = []
+    skills = FakeSkills(on_execute=lambda name: events.append(("ran", name)))
+    Agent(client, skills, CONFIG, on_plan=lambda calls: events.append(("plan", calls))).handle(
+        "shoot red"
+    )
+    assert events[0] == ("plan", [("aim_at_target", {"target": "red"}), ("fire", {})])
+    assert events[1:] == [("ran", "aim_at_target"), ("ran", "fire")]

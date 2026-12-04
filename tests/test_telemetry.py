@@ -19,6 +19,7 @@ def report_one_of_each(telemetry: Telemetry) -> None:
     telemetry.turret(STATE)
     telemetry.latency("llm_first_response", 0.5)
     telemetry.event("e-stop engaged", level="WARN")
+    telemetry.say("Hit red.")
 
 
 def test_terminal_log(caplog: pytest.LogCaptureFixture) -> None:
@@ -29,6 +30,7 @@ def test_terminal_log(caplog: pytest.LogCaptureFixture) -> None:
     assert "tool: fire() -> error: jammed" in caplog.text
     assert "reply: Firing." in caplog.text
     assert "! e-stop engaged" in caplog.text
+    assert "turret: Hit red." in caplog.text
 
 
 def test_rerun_recording() -> None:

@@ -269,6 +269,15 @@ industrial "stop" vs "emergency stop":
   (crack, boom, rumble, one echo) on every shot, and a steel ring on every hit. Played through
   one mixing output stream. Fed through the speech recognizer, none of them produce text, so
   the turret can't trigger itself.
+- **Talk-back (on by default, `--no-voice` to silence it):** like a radio readback, the turret
+  says what it understood before acting ("Aiming at red, firing."), then the outcome ("Hit
+  red.", "Missed, 40 centimeters from blue.") and any problem in plain words ("The emergency
+  lock is on."). The readback and outcomes come from `narration.py`, built from the real tool
+  calls and results, never written by the LLM. The LLM's words are used only to answer
+  questions ("Red and blue are still standing.") and to ask when an order is unclear ("Which
+  target?"). Spoken with macOS `say` on its own thread and shown as "Turret says" in the
+  overlay. While it talks, the mic acts only on a stop phrase; the turret's own sentences never
+  contain one, so it can't obey or halt itself and the operator's stop always works.
 - **Shutdown:** closing the viewer, Ctrl+C or SIGTERM stops everything cleanly.
 - **Terminal:** concise color log: caption → heard → tool calls → result → latency.
 - **Rerun dashboard (on by default, `--no-rerun` to disable):** time series of pan/tilt

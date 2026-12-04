@@ -108,6 +108,14 @@ say = "quickly swing right thirty"
 expect = [{ tool = "move_by", args = { right_deg = [29, 31], up_deg = [-1, 1], speed = "fast" } }]
 
 [[case]]
+say = "which targets are still standing"
+expect = []
+
+[[case]]
+say = "where are you pointing"
+expect = []
+
+[[case]]
 say = "what a nice day"
 expect = []
 

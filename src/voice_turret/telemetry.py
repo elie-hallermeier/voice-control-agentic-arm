@@ -70,6 +70,9 @@ class Telemetry:
         if result.leaked_tool_call:
             self._log("the model wrote a tool call as text instead of calling it", "WARN")
 
+    def say(self, text: str) -> None:
+        self._log(f"turret: {text}")
+
     def event(self, text: str, level: str = "INFO") -> None:
         self._log(f"! {text}", level)
 

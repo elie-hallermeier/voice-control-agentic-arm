@@ -55,6 +55,7 @@ class Config:
     speech: SpeechConfig = field(default_factory=SpeechConfig)
     rerun: bool = True
     sound: bool = True
+    voice: bool = True
 
 
 def load_config(path: Path | None = None) -> Config:

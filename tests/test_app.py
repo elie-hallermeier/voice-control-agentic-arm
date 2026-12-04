@@ -15,7 +15,7 @@ from voice_turret.config import Config
 from voice_turret.driver import SimTurret
 from voice_turret.telemetry import Telemetry
 
-CONFIG = Config(rerun=False, sound=False)
+CONFIG = Config(rerun=False, sound=False, voice=False)
 
 
 class DownServer:
@@ -98,6 +98,8 @@ def test_headless_text_pipeline(caplog: pytest.LogCaptureFixture) -> None:
     assert run(CONFIG, text_mode=True, headless=True, client=client, stdin=stdin) == 0
     assert "heard: shoot the red one" in caplog.text
     assert "tool: fire() -> hit red" in caplog.text
+    assert "turret: Aiming at red, firing." in caplog.text
+    assert "turret: Hit red." in caplog.text
 
 
 def test_shutdown_while_turn_blocked() -> None:
@@ -285,3 +287,12 @@ def test_sounds_follow_the_simulation() -> None:
     app._play_sounds([])
     assert recorder.played == ["shot", "hit"]
     assert math.isfinite(recorder.speeds[-1])
+
+
+def test_halting_says_so() -> None:
+    app = _App(CONFIG, ScriptedClient(), threading.Event())
+    spoken: list[str] = []
+    app.voice = SimpleNamespace(say=spoken.append, heard_while_speaking=lambda s, e: False)
+    app._halt()
+    assert spoken == ["Holding position."]
+    assert app.turret_says == "Holding position."

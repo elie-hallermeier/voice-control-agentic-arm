@@ -59,8 +59,8 @@ def test_report_gates() -> None:
 
 def test_cases_file_loads() -> None:
     cases = load_cases()
-    assert len(cases) == 31
-    assert sum(1 for case in cases if not case.expect) == 7
+    assert len(cases) == 33
+    assert sum(1 for case in cases if not case.expect) == 9
     assert any(case.before for case in cases)
 
 
