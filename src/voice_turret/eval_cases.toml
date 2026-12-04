@@ -1,7 +1,8 @@
 # Golden spoken commands for the LLM eval (voice-turret eval).
 # `args` values are exact, or [low, high] for numbers. Arguments that aren't listed aren't checked.
 # `before` commands run first in the same session and aren't scored. An empty `expect` means a
-# non-command: any tool call is a false action.
+# non-command: any tool call is a false action. `reply = true` means the turret must answer
+# instead of ignoring.
 
 [[case]]
 say = "go right a bit and up"
@@ -110,10 +111,40 @@ expect = [{ tool = "move_by", args = { right_deg = [29, 31], up_deg = [-1, 1], s
 [[case]]
 say = "which targets are still standing"
 expect = []
+reply = true
 
 [[case]]
 say = "where are you pointing"
 expect = []
+reply = true
+
+[[case]]
+say = "hi"
+expect = []
+reply = true
+
+[[case]]
+say = "don't ignore me, answer me"
+expect = []
+reply = true
+
+[[case]]
+say = "shoot all targets"
+expect = [
+    { tool = "aim_at_target", args = { target = "red" } },
+    { tool = "fire" },
+    { tool = "aim_at_target", args = { target = "green" } },
+    { tool = "fire" },
+    { tool = "aim_at_target", args = { target = "blue" } },
+    { tool = "fire" },
+    { tool = "aim_at_target", args = { target = "yellow" } },
+    { tool = "fire" },
+]
+
+[[case]]
+before = ["aim at the target"]
+say = "the red one"
+expect = [{ tool = "aim_at_target", args = { target = "red" } }]
 
 [[case]]
 say = "what a nice day"
@@ -142,3 +173,24 @@ expect = []
 [[case]]
 say = "what's the weather in Paris"
 expect = []
+
+[[case]]
+say = "are you deaf"
+expect = []
+reply = true
+
+[[case]]
+say = "that's not what I said"
+expect = []
+reply = true
+
+[[case]]
+say = "why aren't you answering me"
+expect = []
+reply = true
+
+[[case]]
+before = ["shoot the red one"]
+say = "no he doesn't eat yellow"
+expect = []
+reply = true

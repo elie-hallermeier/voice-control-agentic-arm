@@ -87,7 +87,11 @@ itself. Ctrl+C or closing the viewer shuts down cleanly.
 - "stop" / "freeze" / "halt": stops immediately. "stop, go left instead" stops, then goes left;
   "go left, stop" cancels the move.
 
-Chatter ("what a nice day", "I'll fire him tomorrow") is ignored.
+Chatter never moves it. It stays silent only when the words are clearly not for it, like people
+nearby talking to each other ("I'll fire him tomorrow"). Anything that might be for it gets an
+answer: a greeting, a question, a complaint, even a garbled order ("Did you mean shoot blue,
+green, then yellow?"). Right after it speaks or acts, whatever you say next always gets an
+answer, if only "Sorry, I didn't catch that."
 
 ### It talks back
 
@@ -99,11 +103,13 @@ you: shoot the red one          turret: Aiming at red, firing.  ...  Hit red.
 you: where are you pointing     turret: I'm pointing right 30°, up 1°.
 you: shoot the purple one       turret: I don't see a purple target; the targets are ...
 you: aim at the target          turret: Which target should I aim at?
+you: that's not what I said     turret: Sorry, what should I do?
 ```
 
 The readback and results are built from the actual tool calls, so what it says always matches
 what it did; the model only writes answers and clarifying questions. While it talks, the mic
 ignores everything except "stop", so it never obeys its own voice and your stop always works.
+It never says a stop word itself: a model answer that contains one is shown, not spoken.
 
 ### Keys in the viewer
 
@@ -146,19 +152,21 @@ make eval       # the LLM eval against your Ollama model
 ```
 
 The physics tests aim and fire at every target in the real simulation and check that each one is
-hit and topples. The LLM eval sends 31 spoken commands, including chatter that must not move the
-turret, through the real agent and checks the tool calls. It gates on at least 90% correct and
-zero actions on non-commands. Results on an M4 Pro:
+hit and topples. The LLM eval sends 41 spoken commands through the real agent and checks the tool
+calls, including chatter that must not move the turret and words to the turret that must get an
+answer. It gates on at least 90% correct and zero actions on non-commands. Results on an M4 Pro
+(the other models were measured on the earlier 31-case set):
 
 | Model | Correct | Acted on chatter | First response (p50) |
 |---|---|---|---|
-| **gemma4:26b-nvfp4** (default) | **94%** | **0** | **0.36 s** |
+| **gemma4:26b-nvfp4** (default) | **95%** | **0** | **0.48 s** |
 | qwen3.5:4b-mlx | 71% | 0 | 0.89 s |
 | qwen3.5:4b | 65% | 3 | 2.52 s |
 | qwen3.5:35b-mlx | 26% | 0 | returns no tool calls |
 
-Known misses with the default model: the terse "hit green then red" is ignored (say "shoot green
-then red"), and "go right a bit and up" reads the "up" as the default 15°.
+Known misses with the default model: the terse "hit green then red" sometimes gets "Did you mean
+shoot green, then red?" instead of shots (say "shoot green then red"), and "go right a bit and
+up" reads the "up" as the default 15°.
 
 ## Safety
 

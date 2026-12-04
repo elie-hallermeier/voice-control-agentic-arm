@@ -9,7 +9,7 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from voice_turret.agent import TurnResult
+from voice_turret.agent import TurnResult, ignored
 
 
 def readback(calls: Sequence[tuple[str, Mapping[str, Any]]]) -> str:
@@ -23,8 +23,7 @@ def outcome(result: TurnResult) -> str | None:
     if result.aborted:
         return None
     if not result.calls:
-        reply = result.reply.strip()
-        return None if reply.rstrip(".!").lower() in ("", "ignored") else reply
+        return None if ignored(result.reply) else result.reply.strip()
     sentences = []
     for call in result.calls:
         if call.text.startswith("skipped"):

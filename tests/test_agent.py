@@ -1,6 +1,6 @@
 from fakes import FakeSkills, ScriptedClient, reply, tool_calls
 
-from voice_turret.agent import SYSTEM_PROMPT, Agent
+from voice_turret.agent import DIDNT_CATCH, SYSTEM_PROMPT, Agent
 from voice_turret.config import AgentConfig
 
 CONFIG = AgentConfig()
@@ -103,7 +103,7 @@ def test_leaked_tool_call_detected() -> None:
     assert skills.executed == []
 
 
-def test_recent_line_lists_the_last_commands() -> None:
+def test_recent_line_lists_the_last_commands_but_not_chatter() -> None:
     client = ScriptedClient(
         tool_calls(("move_by", {"right_deg": 5, "up_deg": 5})),
         reply("ignored"),
@@ -111,11 +111,11 @@ def test_recent_line_lists_the_last_commands() -> None:
         tool_calls(("reset_targets", {})),
         reply("ok"),
     )
-    agent = Agent(client, FakeSkills(), CONFIG)
+    agent = Agent(client, FakeSkills(), AgentConfig(follow_up_s=0))
     for heard in ["go right a bit and up", "what a nice day", "shoot the red one", "reset", "more"]:
         agent.handle(heard)
     assert user_message(client.requests[-1]) == (
-        '[state] test\n[recent] "what a nice day" → no action · '
+        '[state] test\n[recent] "go right a bit and up" → move_by(right_deg=5, up_deg=5) · '
         '"shoot the red one" → aim_at_target(target=red), fire() · '
         '"reset" → reset_targets()\n[heard] more'
     )
@@ -144,3 +144,30 @@ def test_plan_is_announced_before_anything_runs() -> None:
     )
     assert events[0] == ("plan", [("aim_at_target", {"target": "red"}), ("fire", {})])
     assert events[1:] == [("ran", "aim_at_target"), ("ran", "fire")]
+
+
+def test_recent_line_includes_what_the_turret_said() -> None:
+    client = ScriptedClient(reply("Which target should I shoot first?"), reply("ok"))
+    agent = Agent(client, FakeSkills(), CONFIG)
+    agent.handle("shoot all targets")
+    agent.handle("blue then green")
+    assert user_message(client.requests[-1]) == (
+        '[state] test\n[recent] "shoot all targets" → said "Which target should I shoot first?"\n'
+        "[heard] blue then green"
+    )
+
+
+def test_words_right_after_the_turret_acted_are_answered() -> None:
+    client = ScriptedClient(tool_calls(("fire", {})), reply("ignored"), reply("ignored"))
+    agent = Agent(client, FakeSkills(), CONFIG)
+    agent.handle("fire")
+    assert agent.handle("no he doesn't eat yellow").reply == DIDNT_CATCH
+    assert agent.handle("what a nice day").reply == "ignored"  # the fallback doesn't chain
+
+
+def test_chatter_stays_ignored_when_the_turret_has_not_just_spoken() -> None:
+    client = ScriptedClient(reply("ignored"), tool_calls(("fire", {})), reply("ignored"))
+    agent = Agent(client, FakeSkills(), AgentConfig(follow_up_s=0))
+    assert agent.handle("what a nice day").reply == "ignored"
+    agent.handle("fire")
+    assert agent.handle("I'll fire him tomorrow").reply == "ignored"

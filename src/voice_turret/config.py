@@ -33,6 +33,7 @@ class AgentConfig:
     host: str = "http://localhost:11434"
     keep_alive: str = "30m"
     memory_turns: int = 3
+    follow_up_s: float = 10.0  # after the turret replies or acts, the next words can't be ignored
     max_iterations: int = 4
     request_timeout_s: float = 120.0
 

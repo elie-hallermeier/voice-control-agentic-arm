@@ -4,6 +4,7 @@ Every command is one fresh request: the system prompt plus a single message hold
 state, the last few commands, and what was heard. Small local models stay far more reliable this
 way than with a growing chat history, which they tend to continue instead of reading."""
 
+import math
 import re
 import threading
 import time
@@ -16,8 +17,8 @@ from voice_turret.skills import SkillsLike, ToolError
 
 SYSTEM_PROMPT = """\
 You control a pan/tilt turret in a physics simulation. Each message has [state] (the turret and
-targets right now), [recent] (the operator's last commands and what you did), and [heard] (what the
-microphone just picked up).
+targets right now), [recent] (the operator's last commands and what you did or said), and [heard]
+(what the microphone just picked up).
 
 Angles are degrees: right/left is the turn from straight ahead, up/down is the tilt from level.
 The turret turns all the way around; it tilts at most 60 up and 10 down.
@@ -27,12 +28,24 @@ Amounts: a number the operator says is used as is ("left ten" = 10). Otherwise "
 "Slowly" = speed slow, "quickly" = speed fast.
 
 Rules:
-- The microphone also hears people talking nearby. Act only on orders to the turret: moving or
-  pointing it (turn, go, rotate, swing, look, face, point, center, up, down, left, right), aiming,
-  firing (fire, shoot, hit, take out), or resetting the targets. Anything else: call no tool and
-  reply "ignored".
-- If [heard] is a question to you about the turret or the targets ("what's still standing?",
-  "where are you pointing?"), answer it in one short sentence from [state], calling no tool.
+- Call tools only for orders to the turret: moving or pointing it (turn, go, rotate, swing, look,
+  face, point, center, up, down, left, right), aiming, firing (fire, shoot, hit, take out), or
+  resetting the targets.
+- Anything else said to you (a greeting, a question, a complaint, something you can't do) gets a
+  reply in one short sentence and no tool. Answer questions from [state]. If you're not sure what
+  the operator wants, say what you understood and ask.
+- The microphone also hears people nearby. Reply "ignored" only when the words are obviously
+  other people talking to each other. Anything that might be for you gets a reply: greetings,
+  questions, complaints ("answer me", "don't ignore me"), corrections, words about the targets,
+  even rude ones. Words that sound like a garbled order were probably misheard: say what you
+  think was meant and ask.
+- Examples: "Hello there" → "Hi, I'm ready." · "Are you broken?" → "I'm working fine. Where
+  should I aim?" · "That's not it" → "Sorry, what should I do?" · "Should red then blue" → "Did
+  you mean shoot red, then blue?" · "He told her the meeting moved to Monday" → "ignored".
+- If you just asked a question (see [recent]), the next words are most likely the answer.
+- "All targets" means every target still standing, in the order [state] lists them.
+- A bare direction is an order to move the turret: "a little lower" = tilt down 5, "to the left" =
+  turn left 15.
 - If an order is unclear (which target, which way), ask one short question instead of acting.
 - If the operator names a target that doesn't exist, say so and name the targets there are.
 - Speak as the turret, in the first person ("I'm pointing at red").
@@ -43,6 +56,7 @@ Rules:
 - Several calls in one reply run in order.
 - Keep any reply to one short sentence."""
 
+DIDNT_CATCH = "Sorry, I didn't catch that."
 LEAKED_TOOL_CALL = re.compile(
     r'"name"\s*:|<tool_call>|\b(move_by|move_to|aim_at_target|fire|reset_targets)\('
 )
@@ -94,6 +108,7 @@ class Agent:
         self._on_plan = on_plan
         self._abort = threading.Event()
         self._recent: list[str] = []
+        self._answered_at = -math.inf  # when the turret last replied or acted
 
     def warm_up(self) -> float:
         """Load the model and its prompt so the first spoken command isn't slow. Returns seconds."""
@@ -107,6 +122,9 @@ class Agent:
 
     def handle(self, heard: str) -> TurnResult:
         self._abort.clear()
+        # Right after the turret replied or acted, whoever speaks is most likely answering it.
+        following_up = time.monotonic() - self._answered_at < self._config.follow_up_s
+        self._answered_at = -math.inf
         result = TurnResult(heard=heard)
         messages = self._first_messages(heard)
         for _ in range(self._config.max_iterations):
@@ -130,6 +148,10 @@ class Agent:
             failed = self._run(calls, messages, result)
             if not failed or result.aborted or self._pending():
                 break
+        if result.calls or not ignored(result.reply):
+            self._answered_at = time.monotonic()
+        elif following_up and not result.aborted:
+            result.reply = DIDNT_CATCH  # not an answer of its own, so it doesn't extend the window
         self._remember(result)
         return result
 
@@ -163,8 +185,13 @@ class Agent:
         return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": content}]
 
     def _remember(self, result: TurnResult) -> None:
-        done = ", ".join(describe_call(call.name, call.arguments) for call in result.calls)
-        self._recent.append(f'"{result.heard}" → {done or "no action"}')
+        if result.calls:
+            done = ", ".join(describe_call(call.name, call.arguments) for call in result.calls)
+        elif not ignored(result.reply):
+            done = f'said "{result.reply}"'
+        else:
+            return  # words that weren't for the turret are no part of the conversation
+        self._recent.append(f'"{result.heard}" → {done}')
         del self._recent[: -self._config.memory_turns]
 
     def _chat(self, messages: list[Message], max_tokens: int | None = None) -> Any:
@@ -179,6 +206,11 @@ class Agent:
             options=options,
             keep_alive=self._config.keep_alive,
         )
+
+
+def ignored(reply: str) -> bool:
+    """Whether the turret says nothing: no reply, or "ignored" for words not meant for it."""
+    return reply.strip().rstrip(".!").lower() in ("", "ignored")
 
 
 def describe_call(name: str, arguments: dict[str, Any]) -> str:

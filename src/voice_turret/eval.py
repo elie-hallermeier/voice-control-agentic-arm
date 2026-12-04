@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from voice_turret.agent import Agent, ChatClient, ToolOutcome, TurnResult, describe_call
+from voice_turret.agent import Agent, ChatClient, ToolOutcome, TurnResult, describe_call, ignored
 from voice_turret.config import AgentConfig
 from voice_turret.skills import (
     TargetView,
@@ -42,6 +42,7 @@ class EvalCase:
     say: str
     expect: tuple[ExpectedCall, ...]
     before: tuple[str, ...] = ()
+    reply: bool = False  # the turret must answer rather than ignore
 
 
 @dataclass(frozen=True)
@@ -75,6 +76,7 @@ def load_cases(path: Path = CASES_FILE) -> list[EvalCase]:
                 ExpectedCall(call["tool"], call.get("args", {})) for call in case["expect"]
             ),
             before=tuple(case.get("before", ())),
+            reply=case.get("reply", False),
         )
         for case in cases
     ]
@@ -148,7 +150,8 @@ def run_eval(client: ChatClient, config: AgentConfig, cases: Sequence[EvalCase])
             agent.handle(earlier)
         result = agent.handle(case.say)
         false_action = not case.expect and bool(result.calls)
-        rows.append(CaseResult(case, result, matches(case.expect, result.calls), false_action))
+        passed = matches(case.expect, result.calls) and not (case.reply and ignored(result.reply))
+        rows.append(CaseResult(case, result, passed, false_action))
     latencies = sorted(row.result.llm_seconds[0] for row in rows if row.result.llm_seconds) or [
         math.nan
     ]

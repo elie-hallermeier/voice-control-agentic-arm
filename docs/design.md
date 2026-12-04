@@ -177,15 +177,23 @@ settles (with a timeout), so a single model response like `aim_at_target(red)` t
   startup that also loads the prompt.
 - **System prompt:** the turret's role and sign conventions, the magnitude scale (numbers
   are used as said; "a bit"/"slightly" ≈ 5°, unspecified ≈ 15°, "a lot" ≈ 45°;
-  "slowly"/"quickly" set the speed), the limits, and rules: act only on orders to the turret
-  and reply "ignored" otherwise, aim without firing unless told to fire, use aim_at_target
-  for named targets, and keep replies to a few words.
+  "slowly"/"quickly" set the speed), the limits, and rules: act only on orders to the turret,
+  answer anything else that might be meant for it (a greeting, a question, a complaint, a
+  garbled order) in one short sentence, reply "ignored" only when the words are obviously
+  people nearby talking to each other, aim without firing unless told to fire, and use
+  aim_at_target for named targets.
 - **One fresh request per command (built differently from the first draft):** the draft
   kept a growing chat history. In live tests a 4B model kept repeating earlier commands
   from that history and acted on chatter. So every command is now a single request: the
   system prompt plus one message with the current `[state]`, a `[recent]` line with the
-  last 3 commands and what was done (so "more", "again", "the other way" work), and
-  `[heard]`.
+  last 3 commands and what was done or said (so "more", "again", "the other way" work, and
+  an answer to the turret's own question reads as one), and `[heard]`. Ignored words are
+  left out: in tests, a `[recent]` full of "no action" made the model keep ignoring the
+  operator, and chatter could become the "last command".
+- **Follow-up window:** right after the turret replies or acts, the next words within 10 s
+  are taken as meant for it, like the follow-up mode of smart speakers. If the model still
+  says "ignored", the turret answers "Sorry, I didn't catch that." That fallback doesn't
+  reopen the window, so people talking nearby get at most one such answer.
 - **What the agent knows:** the agent never sees pixels or physics. Code reads the true
   state from MuJoCo and gives it text, which plays the role a real robot's encoders and
   perception system would:
@@ -277,7 +285,8 @@ industrial "stop" vs "emergency stop":
   questions ("Red and blue are still standing.") and to ask when an order is unclear ("Which
   target?"). Spoken with macOS `say` on its own thread and shown as "Turret says" in the
   overlay. While it talks, the mic acts only on a stop phrase; the turret's own sentences never
-  contain one, so it can't obey or halt itself and the operator's stop always works.
+  contain one (an LLM answer that does is shown but not spoken), so it can't obey or halt
+  itself and the operator's stop always works.
 - **Shutdown:** closing the viewer, Ctrl+C or SIGTERM stops everything cleanly.
 - **Terminal:** concise color log: caption → heard → tool calls → result → latency.
 - **Rerun dashboard (on by default, `--no-rerun` to disable):** time series of pan/tilt
@@ -307,9 +316,9 @@ industrial "stop" vs "emergency stop":
   `aim_at_target` + `fire` actually hits each target in the physics simulation.
 - **Speech test (macOS only):** WAV files generated with macOS `say` go through Moonshine
   and produce the expected text.
-- **LLM eval suite:** about 30 golden utterances with expected tool calls and argument
+- **LLM eval suite:** about 40 golden utterances with expected tool calls and argument
   tolerances, including non-commands (chatter, filler, questions) that must produce no
-  tool call. It runs against the live local model and reports the pass rate and p50/p95
+  tool call, some of which must get an answer rather than be ignored. It runs against the live local model and reports the pass rate and p50/p95
   latency. It has two gates: ≥ 90% overall, and **zero** moves or shots on non-commands
   (reported separately, since a 90% average can hide a false fire). It exits non-zero if
   either gate fails.

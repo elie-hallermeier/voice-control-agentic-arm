@@ -21,7 +21,13 @@ from voice_turret.driver import SimTurret, TurretDriver
 from voice_turret.narration import outcome, readback
 from voice_turret.skills import Skills
 from voice_turret.sound import SoundEffects
-from voice_turret.speech import Ears, SpeechUnavailable, UtteranceQueue, read_text_commands
+from voice_turret.speech import (
+    Ears,
+    SpeechUnavailable,
+    UtteranceQueue,
+    read_text_commands,
+    split_stop,
+)
 from voice_turret.telemetry import Telemetry
 from voice_turret.voice import Voice
 from voice_turret.world import ShotEvent, SimWorld
@@ -339,7 +345,8 @@ class _App:
         """Tell the operator something: out loud, in the terminal, and in the viewer overlay."""
         self.turret_says = text
         self.telemetry.say(text)
-        self.voice.say(text)
+        if not split_stop(text)[0]:  # the microphone would take the turret saying "stop" for yours
+            self.voice.say(text)
 
     def _on_tool(self, outcome: ToolOutcome) -> None:
         self.last_action = f"{describe_call(outcome.name, outcome.arguments)} → {outcome.text}"

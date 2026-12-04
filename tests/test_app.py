@@ -296,3 +296,12 @@ def test_halting_says_so() -> None:
     app._halt()
     assert spoken == ["Holding position."]
     assert app.turret_says == "Holding position."
+
+
+def test_turret_never_says_a_stop_phrase_out_loud() -> None:
+    app = _App(CONFIG, ScriptedClient(), threading.Event())
+    spoken: list[str] = []
+    app.voice = SimpleNamespace(say=spoken.append, heard_while_speaking=lambda s, e: False)
+    app._speak("Say stop and I'll halt.")
+    assert spoken == []
+    assert app.turret_says == "Say stop and I'll halt."

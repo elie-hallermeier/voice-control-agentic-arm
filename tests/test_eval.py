@@ -59,8 +59,9 @@ def test_report_gates() -> None:
 
 def test_cases_file_loads() -> None:
     cases = load_cases()
-    assert len(cases) == 33
-    assert sum(1 for case in cases if not case.expect) == 9
+    assert len(cases) == 41
+    assert sum(1 for case in cases if not case.expect) == 15
+    assert sum(1 for case in cases if case.reply) >= 8
     assert any(case.before for case in cases)
 
 
@@ -76,3 +77,9 @@ def test_recording_skills_use_the_real_argument_checks() -> None:
     )
     assert skills.execute("aim_at_target", {"target": "red"}).startswith("aimed at red")
     assert skills.execute("fire", {}) == "hit red"
+
+
+def test_a_case_can_require_a_reply() -> None:
+    hello = [EvalCase("hi", (), reply=True)]
+    assert run_eval(ScriptedClient(reply("ignored")), AgentConfig(), hello).pass_rate == 0.0
+    assert run_eval(ScriptedClient(reply("Hi, ready.")), AgentConfig(), hello).pass_rate == 1.0
