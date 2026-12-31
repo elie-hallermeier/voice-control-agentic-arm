@@ -9,7 +9,7 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from voice_turret.agent import TurnResult, ignored
+from robot_whisperer.agent import TurnResult, ignored
 
 
 def readback(calls: Sequence[tuple[str, Mapping[str, Any]]]) -> str:

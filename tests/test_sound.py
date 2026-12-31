@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from voice_turret.sound import SAMPLE_RATE, SoundEffects, gunshot, steel_ring
+from robot_whisperer.sound import SAMPLE_RATE, SoundEffects, gunshot, steel_ring
 
 
 def rms(samples: np.ndarray) -> float:

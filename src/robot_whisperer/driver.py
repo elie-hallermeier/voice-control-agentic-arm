@@ -6,10 +6,10 @@ import threading
 from dataclasses import dataclass, replace
 from typing import Literal, Protocol
 
-from voice_turret.ballistics import Point
-from voice_turret.config import TurretConfig
-from voice_turret.motion import SetpointGenerator
-from voice_turret.world import ShotEvent, SimWorld, TargetInfo
+from robot_whisperer.ballistics import Point
+from robot_whisperer.config import TurretConfig
+from robot_whisperer.motion import SetpointGenerator
+from robot_whisperer.world import ShotEvent, SimWorld, TargetInfo
 
 Speed = Literal["slow", "normal", "fast"]
 Limits = tuple[tuple[float, float], tuple[float, float]]

@@ -1,6 +1,6 @@
 VENV ?= .venv
 PYTHON := $(VENV)/bin/python
-TURRET := $(VENV)/bin/voice-turret
+TURRET := $(VENV)/bin/robot-whisperer
 
 .PHONY: setup run text eval test test-all lint fmt
 

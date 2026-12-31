@@ -1,7 +1,7 @@
 import threading
 import time
 
-from voice_turret.voice import ECHO_TAIL_S, Voice
+from robot_whisperer.voice import ECHO_TAIL_S, Voice
 
 
 def wait_for(condition, timeout: float = 2.0) -> None:  # type: ignore[no-untyped-def]

@@ -5,7 +5,7 @@ from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 from typing import Any
 
-from voice_turret.skills import ToolError
+from robot_whisperer.skills import ToolError
 
 
 def reply(text: str) -> SimpleNamespace:

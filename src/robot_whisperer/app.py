@@ -14,25 +14,25 @@ from typing import Any, Protocol, TextIO
 import mujoco
 import numpy as np
 
-from voice_turret.agent import Agent, ChatClient, ToolOutcome, describe_call
-from voice_turret.ballistics import Point
-from voice_turret.config import Config
-from voice_turret.driver import SimTurret, TurretDriver
-from voice_turret.narration import outcome, readback
-from voice_turret.skills import Skills
-from voice_turret.sound import SoundEffects
-from voice_turret.speech import (
+from robot_whisperer.agent import Agent, ChatClient, ToolOutcome, describe_call
+from robot_whisperer.ballistics import Point
+from robot_whisperer.config import Config
+from robot_whisperer.driver import SimTurret, TurretDriver
+from robot_whisperer.narration import outcome, readback
+from robot_whisperer.skills import Skills
+from robot_whisperer.sound import SoundEffects
+from robot_whisperer.speech import (
     Ears,
     SpeechUnavailable,
     UtteranceQueue,
     read_text_commands,
     split_stop,
 )
-from voice_turret.telemetry import Telemetry
-from voice_turret.voice import Voice
-from voice_turret.world import ShotEvent, SimWorld
+from robot_whisperer.telemetry import Telemetry
+from robot_whisperer.voice import Voice
+from robot_whisperer.world import ShotEvent, SimWorld
 
-log = logging.getLogger("voice_turret")
+log = logging.getLogger("robot_whisperer")
 
 KEYS = {"estop": 32, "mute": ord("8"), "reset_targets": ord("9")}  # Space, 8, 9 (GLFW codes)
 KEY_LEGEND = ("Space\n8\n9", "e-stop (press again to release)\nmute microphone\nreset targets")

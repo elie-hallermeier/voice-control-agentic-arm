@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pytest
 
-from voice_turret.ballistics import aim_solution, line_of_sight, muzzle_position
+from robot_whisperer.ballistics import aim_solution, line_of_sight, muzzle_position
 
 PIVOT = np.array([0.0, 0.0, 1.3])
 BARREL_LENGTH = 0.95

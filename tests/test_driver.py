@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from voice_turret.driver import EStopEngaged, SimTurret
+from robot_whisperer.driver import EStopEngaged, SimTurret
 
 
 def wait_for(condition, timeout: float = 5.0) -> None:  # type: ignore[no-untyped-def]

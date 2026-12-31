@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
 
-DEFAULT_SETTINGS_FILE = Path("voice_turret.toml")
+DEFAULT_SETTINGS_FILE = Path("robot_whisperer.toml")
 
 
 class ConfigError(ValueError):
@@ -60,7 +60,7 @@ class Config:
 
 
 def load_config(path: Path | None = None) -> Config:
-    """Defaults, overridden by `path`, or by ./voice_turret.toml when no path is given."""
+    """Defaults, overridden by `path`, or by ./robot_whisperer.toml when no path is given."""
     if path is None:
         if not DEFAULT_SETTINGS_FILE.exists():
             return Config()

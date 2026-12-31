@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-log = logging.getLogger("voice_turret")
+log = logging.getLogger("robot_whisperer")
 
 SAMPLE_RATE = 44_100
 MOTOR_FULL_SPEED = 1.6  # rad/s: the whine is at full pitch and volume at the normal turn speed

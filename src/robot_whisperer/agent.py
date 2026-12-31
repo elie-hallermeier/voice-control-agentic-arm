@@ -12,8 +12,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from voice_turret.config import AgentConfig
-from voice_turret.skills import SkillsLike, ToolError
+from robot_whisperer.config import AgentConfig
+from robot_whisperer.skills import SkillsLike, ToolError
 
 SYSTEM_PROMPT = """\
 You control a pan/tilt turret in a physics simulation. Each message has [state] (the turret and

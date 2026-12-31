@@ -1,6 +1,6 @@
 import numpy as np
 
-from voice_turret.motion import SetpointGenerator
+from robot_whisperer.motion import SetpointGenerator
 
 DT = 0.002
 MAX_ACC = 6.0

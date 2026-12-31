@@ -3,9 +3,9 @@ requires = ["hatchling>=1.33"]
 build-backend = "hatchling.build"
 
 [project]
-name = "voice-turret"
+name = "robot-whisperer"
 version = "0.1.0"
-description = "Voice-controlled robotic turret in a MuJoCo physics simulation, driven by a local LLM."
+description = "Talk to a robot. It works out what you mean, does it, and talks back. Local speech recognition, LLM and physics."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -21,10 +21,10 @@ dependencies = [
 dev = ["pytest>=9.2", "ruff>=0.17", "mypy>=2.4"]
 
 [project.scripts]
-voice-turret = "voice_turret.cli:main"
+robot-whisperer = "robot_whisperer.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/voice_turret"]
+packages = ["src/robot_whisperer"]
 
 [tool.ruff]
 line-length = 100

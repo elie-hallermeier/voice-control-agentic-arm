@@ -1,7 +1,7 @@
 from fakes import FakeSkills, ScriptedClient, reply, tool_calls
 
-from voice_turret.agent import DIDNT_CATCH, SYSTEM_PROMPT, Agent
-from voice_turret.config import AgentConfig
+from robot_whisperer.agent import DIDNT_CATCH, SYSTEM_PROMPT, Agent
+from robot_whisperer.config import AgentConfig
 
 CONFIG = AgentConfig()
 

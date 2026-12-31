@@ -1,4 +1,4 @@
-# Voice-Controlled Turret — Design
+# Robot Whisperer: Design
 
 Status: approved and implemented · 2026-11-28
 
@@ -82,7 +82,7 @@ lock-protected turret API. One process.
 ```mermaid
 flowchart LR
     Mic([Microphone]) --> Ears
-    subgraph App[voice_turret process]
+    subgraph App[robot_whisperer process]
         Ears[Ears<br/>Moonshine streaming STT + VAD] -- utterance queue --> Brain
         Ears -- "stop / freeze / halt" --> Safety[[E-stop]]
         Brain[Brain<br/>Ollama agent loop] -- tool calls --> Skills
@@ -261,7 +261,7 @@ industrial "stop" vs "emergency stop":
 
 ## 12. Operator experience
 
-- **Run:** one command (`make run`, or the `voice-turret` entry point), which re-executes
+- **Run:** one command (`make run`, or the `robot-whisperer` entry point), which re-executes
   itself under `mjpython` on macOS when needed. The MuJoCo viewer and the Rerun dashboard
   open.
 - **Viewer keys:** Space = e-stop (latched; press again to release), 8 = mute microphone,
@@ -326,7 +326,7 @@ industrial "stop" vs "emergency stop":
   the eval across the pulled models and make the default the fastest one that passes
   both gates within the latency budget. If none passes, report the numbers instead of
   lowering the bar.
-- **Tooling:** `pyproject.toml` (src layout, package `voice_turret`), ruff (lint + format),
+- **Tooling:** `pyproject.toml` (src layout, package `robot_whisperer`), ruff (lint + format),
   mypy, pytest, Makefile (`setup`, `run`, `test`, `eval`, `lint`), GitHub Actions CI
   (lint, types, unit and sim tests; speech and LLM tests are skipped there), README with
   the architecture diagram and troubleshooting.
@@ -348,7 +348,7 @@ Every stage is measured and logged, so regressions show up in the dashboard and 
 
 ## 16. Calls made by the designer (owner may override)
 
-- Package name `voice_turret`; design doc lives at `docs/design.md`.
+- Package name `robot_whisperer`; design doc lives at `docs/design.md`.
 - Rerun dashboard on by default.
 - Five tools (above); no `get_state` tool (state is injected instead); speed is an optional
   `slow | normal | fast` argument.

@@ -3,9 +3,9 @@ from collections.abc import Iterator
 
 import pytest
 
-from voice_turret.config import TurretConfig
-from voice_turret.driver import SimTurret
-from voice_turret.world import SimWorld
+from robot_whisperer.config import TurretConfig
+from robot_whisperer.driver import SimTurret
+from robot_whisperer.world import SimWorld
 
 
 @pytest.fixture

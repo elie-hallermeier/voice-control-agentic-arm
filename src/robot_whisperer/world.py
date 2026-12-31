@@ -9,7 +9,7 @@ from typing import Any
 import mujoco
 import numpy as np
 
-from voice_turret.ballistics import Point
+from robot_whisperer.ballistics import Point
 
 SCENE_XML = Path(__file__).with_name("scene.xml")
 SHELL_COUNT = 8

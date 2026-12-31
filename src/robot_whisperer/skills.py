@@ -10,9 +10,9 @@ from typing import Any, Literal, Protocol
 import numpy as np
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from voice_turret.ballistics import aim_solution, line_of_sight
-from voice_turret.config import TurretConfig
-from voice_turret.driver import EStopEngaged, Perception, Speed, TurretDriver
+from robot_whisperer.ballistics import aim_solution, line_of_sight
+from robot_whisperer.config import TurretConfig
+from robot_whisperer.driver import EStopEngaged, Perception, Speed, TurretDriver
 
 MISS_REPORT_RADIUS_M = 3.0
 

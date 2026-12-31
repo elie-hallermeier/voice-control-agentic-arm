@@ -10,7 +10,7 @@ import time
 from collections import deque
 from collections.abc import Callable
 
-log = logging.getLogger("voice_turret")
+log = logging.getLogger("robot_whisperer")
 
 ECHO_TAIL_S = 0.4  # how long after the turret stops talking its words can still reach the mic
 WORDS_PER_MINUTE = 200

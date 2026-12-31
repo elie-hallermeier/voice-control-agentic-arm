@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from voice_turret.config import SpeechConfig
-from voice_turret.speech import (
+from robot_whisperer.config import SpeechConfig
+from robot_whisperer.speech import (
     Ears,
     SpeechUnavailable,
     Utterance,
@@ -209,7 +209,7 @@ def test_silent_microphone_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
     import numpy as np
     import sounddevice
 
-    from voice_turret import speech
+    from robot_whisperer import speech
 
     monkeypatch.setattr(sounddevice, "rec", lambda frames, **kwargs: np.zeros((frames, 1)))
     monkeypatch.setattr(sounddevice, "wait", lambda: None)

@@ -3,9 +3,9 @@ import logging
 import pytest
 import rerun as rr
 
-from voice_turret.agent import ToolOutcome, TurnResult
-from voice_turret.driver import TurretState
-from voice_turret.telemetry import Telemetry
+from robot_whisperer.agent import ToolOutcome, TurnResult
+from robot_whisperer.driver import TurretState
+from robot_whisperer.telemetry import Telemetry
 
 STATE = TurretState(pan=-0.1, tilt=0.2, goal_pan=-0.1, goal_tilt=0.2, moving=False, estop=False)
 
@@ -23,7 +23,7 @@ def report_one_of_each(telemetry: Telemetry) -> None:
 
 
 def test_terminal_log(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO, logger="voice_turret")
+    caplog.set_level(logging.INFO, logger="robot_whisperer")
     report_one_of_each(Telemetry(rerun=False))
     assert "heard: go left" in caplog.text
     assert "tool: aim_at_target(target=red) -> aimed at red" in caplog.text
@@ -43,7 +43,7 @@ def test_rerun_recording() -> None:
 def test_rerun_viewer_found_without_an_activated_venv(monkeypatch: pytest.MonkeyPatch) -> None:
     from pathlib import Path
 
-    from voice_turret.telemetry import rerun_viewer_path
+    from robot_whisperer.telemetry import rerun_viewer_path
 
     monkeypatch.setenv("PATH", "/usr/bin:/bin")
     viewer = rerun_viewer_path()

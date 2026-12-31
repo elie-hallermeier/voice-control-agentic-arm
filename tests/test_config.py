@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from voice_turret.config import ConfigError, load_config
+from robot_whisperer.config import ConfigError, load_config
 
 
 def test_defaults(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -32,5 +32,5 @@ def test_unknown_key_rejected(tmp_path: Path) -> None:
 
 
 def test_repo_settings_file_loads() -> None:
-    config = load_config(Path(__file__).parent.parent / "voice_turret.toml")
+    config = load_config(Path(__file__).parent.parent / "robot_whisperer.toml")
     assert config.speech.model_arch == "medium-streaming"

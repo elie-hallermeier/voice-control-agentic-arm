@@ -1,20 +1,30 @@
-# voice-turret
+# Robot Whisperer
 
-Talk to a robotic turret and watch it respond in a physics simulation. Say "go right a bit and
-up" or "shoot the red one": on-device speech recognition hears you, a local LLM turns your words
-into tool calls, and a MuJoCo-simulated turret moves, aims and fires at targets on a test range.
-The turret is modeled on a remote weapon station: armored housing, sight pod, ammo box, a
-jacketed barrel that recoils on a spring-damped slide, and a muzzle flash. Sound is synthesized
-in code: a servo whine that follows how fast the turret turns, a gunshot, and a steel ring
-when a plate is hit. Everything runs on
-your machine; nothing goes to the cloud.
+**Talk to a robot. It works out what you mean, does it, and talks back.** Speech recognition, the
+LLM and the physics all run on your own machine.
 
-```text
-you: "shoot the red one"
-heard: shoot the red one
-tool: aim_at_target(target=red) -> aimed at red: right 30.0°, up 1.3°, 9.0 m
-tool: fire() -> hit red
-```
+https://github.com/user-attachments/assets/6a28d545-8c5c-49af-ac2f-6755fde49319
+
+<sub>Turn the sound on: GitHub starts videos muted. This is one uncut run of the app in real time,
+seen from a fixed camera. The speech, the LLM's calls, the timings and every hit come straight from
+that run, and the sounds are the app's own. The picture was rendered afterwards from the recorded
+physics, with night lighting and the data panels added. The orders are spoken by a synthetic voice.</sub>
+
+There is no command list to learn. Say it your way and a local LLM turns it into tool calls. From
+the video:
+
+| You say | What it does |
+|---|---|
+| "Take out everything except the blue one." | `aim_at_target("red")`, `fire()`, then the same for green and yellow |
+| "What's still standing?" | Answers out loud: "The blue target is still standing." |
+| "Take it out." | Knows what "it" is: `aim_at_target("blue")`, `fire()` |
+| "Now turn a full circle, slowly." | `move_by(right_deg=360, speed="slow")` |
+| "Stop!" | Halts mid-turn. The speech layer catches this one itself, so it never waits for the LLM. |
+
+The robot is a turret on a simulated test range, modeled on a remote weapon station: armored
+housing, sight pod, ammo box, a jacketed barrel that recoils on a spring-damped slide, and a muzzle
+flash. Its sounds are synthesized in code: a servo whine that follows how fast it turns, a gunshot,
+and a steel ring when a plate is hit.
 
 ## Architecture
 
@@ -68,13 +78,13 @@ access. Allow it for the terminal app you run from.
 |---|---|
 | `make run` | Voice control: the 3D viewer and the Rerun dashboard open; just talk. |
 | `make text` | Type commands in the terminal instead of speaking. |
-| `.venv/bin/voice-turret --model qwen3.5:4b-mlx` | Another Ollama model. |
-| `.venv/bin/voice-turret --no-rerun` | Without the dashboard. |
-| `.venv/bin/voice-turret --no-sound` | Without the motor and gunshot sounds. |
-| `.venv/bin/voice-turret --no-voice` | The turret doesn't talk back (it still shows its messages). |
-| `.venv/bin/voice-turret --text --headless --no-rerun` | No windows at all (scripts, CI). |
+| `.venv/bin/robot-whisperer --model qwen3.5:4b-mlx` | Another Ollama model. |
+| `.venv/bin/robot-whisperer --no-rerun` | Without the dashboard. |
+| `.venv/bin/robot-whisperer --no-sound` | Without the motor and gunshot sounds. |
+| `.venv/bin/robot-whisperer --no-voice` | The turret doesn't talk back (it still shows its messages). |
+| `.venv/bin/robot-whisperer --text --headless --no-rerun` | No windows at all (scripts, CI). |
 
-On macOS the viewer must run under MuJoCo's `mjpython` launcher; `voice-turret` switches to it by
+On macOS the viewer must run under MuJoCo's `mjpython` launcher; `robot-whisperer` switches to it by
 itself. Ctrl+C or closing the viewer shuts down cleanly.
 
 ### Things to say
@@ -126,7 +136,7 @@ cycle to the turret's bore-sight camera.
 
 ## Configuration
 
-`voice_turret.toml` overrides any default from `src/voice_turret/config.py`, for example:
+`robot_whisperer.toml` overrides any default from `src/robot_whisperer/config.py`, for example:
 
 ```toml
 rerun = true

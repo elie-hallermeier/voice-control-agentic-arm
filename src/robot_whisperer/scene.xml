@@ -1,5 +1,5 @@
 <!-- Remote weapon station on a test range. Frames follow ROS REP-103: x forward, y left, z up. -->
-<mujoco model="voice_turret">
+<mujoco model="robot_whisperer">
   <compiler angle="degree" autolimits="true"/>
   <!-- 1 ms: a 40 m/s shell moves 4 cm per step, so it first touches a plate while its centre is
        still in the plate's front half (half thickness + shell radius = 5.5 cm). At 2 ms it could

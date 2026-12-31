@@ -11,9 +11,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from voice_turret.agent import Agent, ChatClient, ToolOutcome, TurnResult, describe_call, ignored
-from voice_turret.config import AgentConfig
-from voice_turret.skills import (
+from robot_whisperer.agent import Agent, ChatClient, ToolOutcome, TurnResult, describe_call, ignored
+from robot_whisperer.config import AgentConfig
+from robot_whisperer.skills import (
     TargetView,
     format_angles,
     format_state_line,
@@ -183,7 +183,7 @@ def print_report(model: str, report: EvalReport) -> None:
 def run_eval_command(config: AgentConfig) -> int:
     import ollama
 
-    from voice_turret.app import check_ollama
+    from robot_whisperer.app import check_ollama
 
     client = ollama.Client(host=config.host, timeout=config.request_timeout_s)
     problem = check_ollama(client, config.model)

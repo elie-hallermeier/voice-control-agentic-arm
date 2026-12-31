@@ -9,11 +9,11 @@ import mujoco
 import pytest
 from fakes import ScriptedClient, reply, tool_calls
 
-from voice_turret import cli
-from voice_turret.app import KEYS, _App, check_ollama, hud_text, make_key_handler, run
-from voice_turret.config import Config
-from voice_turret.driver import SimTurret
-from voice_turret.telemetry import Telemetry
+from robot_whisperer import cli
+from robot_whisperer.app import KEYS, _App, check_ollama, hud_text, make_key_handler, run
+from robot_whisperer.config import Config
+from robot_whisperer.driver import SimTurret
+from robot_whisperer.telemetry import Telemetry
 
 CONFIG = Config(rerun=False, sound=False, voice=False)
 
@@ -90,7 +90,7 @@ def test_needs_mjpython(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_headless_text_pipeline(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO, logger="voice_turret")
+    caplog.set_level(logging.INFO, logger="robot_whisperer")
     client = ScriptedClient(
         reply(""), tool_calls(("aim_at_target", {"target": "red"}), ("fire", {}))
     )
@@ -123,7 +123,7 @@ def test_shutdown_while_turn_blocked() -> None:
 
 
 def test_warm_up_before_listening(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO, logger="voice_turret")
+    caplog.set_level(logging.INFO, logger="robot_whisperer")
     run(CONFIG, text_mode=True, headless=True, client=ScriptedClient(), stdin=io.StringIO(""))
     assert 0 <= caplog.text.index("model ready") < caplog.text.index("listening")
 
@@ -184,7 +184,7 @@ class BrokenModelClient:
 
 
 def test_model_that_fails_to_load_exits_with_one_line(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO, logger="voice_turret")
+    caplog.set_level(logging.INFO, logger="robot_whisperer")
     code = run(
         CONFIG, text_mode=True, headless=True, client=BrokenModelClient(), stdin=io.StringIO("")
     )
@@ -208,7 +208,7 @@ def test_bad_settings_file_exits_with_one_line(
 def test_stop_requested_during_startup_exits_before_listening(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    caplog.set_level(logging.INFO, logger="voice_turret")
+    caplog.set_level(logging.INFO, logger="robot_whisperer")
     stop = threading.Event()
 
     class StoppingClient:
@@ -273,7 +273,7 @@ class SoundRecorder:
 def test_sounds_follow_the_simulation() -> None:
     import math
 
-    from voice_turret.world import ShotEvent
+    from robot_whisperer.world import ShotEvent
 
     app = _App(CONFIG, ScriptedClient(), threading.Event())
     recorder = SoundRecorder()

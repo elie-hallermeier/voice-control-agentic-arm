@@ -1,8 +1,8 @@
 import pytest
 
-from voice_turret.agent import ToolOutcome, TurnResult
-from voice_turret.narration import outcome, readback
-from voice_turret.speech import split_stop
+from robot_whisperer.agent import ToolOutcome, TurnResult
+from robot_whisperer.narration import outcome, readback
+from robot_whisperer.speech import split_stop
 
 
 def done(name: str, text: str, ok: bool = True, **arguments: object) -> ToolOutcome:

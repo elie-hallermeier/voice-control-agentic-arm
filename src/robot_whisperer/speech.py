@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, TextIO
 
-from voice_turret.config import SpeechConfig
+from robot_whisperer.config import SpeechConfig
 
 log = logging.getLogger(__name__)
 

@@ -4,8 +4,8 @@ import mujoco
 import numpy as np
 import pytest
 
-from voice_turret.ballistics import aim_solution
-from voice_turret.world import SHELL_COUNT, ShotEvent, SimWorld
+from robot_whisperer.ballistics import aim_solution
+from robot_whisperer.world import SHELL_COUNT, ShotEvent, SimWorld
 
 TARGET_LAYOUT = {  # right_deg, distance_m, plate centre height_m
     "red": (30, 9, 1.3),

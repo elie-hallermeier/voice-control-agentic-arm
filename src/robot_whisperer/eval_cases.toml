@@ -1,4 +1,4 @@
-# Golden spoken commands for the LLM eval (voice-turret eval).
+# Golden spoken commands for the LLM eval (robot-whisperer eval).
 # `args` values are exact, or [low, high] for numbers. Arguments that aren't listed aren't checked.
 # `before` commands run first in the same session and aren't scored. An empty `expect` means a
 # non-command: any tool call is a false action. `reply = true` means the turret must answer

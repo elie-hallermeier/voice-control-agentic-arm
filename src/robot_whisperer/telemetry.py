@@ -9,10 +9,10 @@ import time
 from pathlib import Path
 from typing import Any
 
-from voice_turret.agent import ToolOutcome, TurnResult, describe_call
-from voice_turret.driver import TurretState
+from robot_whisperer.agent import ToolOutcome, TurnResult, describe_call
+from robot_whisperer.driver import TurretState
 
-log = logging.getLogger("voice_turret")
+log = logging.getLogger("robot_whisperer")
 
 LOG_LEVELS = {"INFO": logging.INFO, "WARN": logging.WARNING, "ERROR": logging.ERROR}
 
@@ -31,7 +31,7 @@ class Telemetry:
             import rerun as rr
             import rerun.blueprint as rrb
 
-            rr.init("voice_turret")
+            rr.init("robot_whisperer")
             if spawn:
                 try:
                     rr.spawn(executable_path=rerun_viewer_path())

@@ -4,9 +4,9 @@ import time
 
 import pytest
 
-from voice_turret.config import TurretConfig
-from voice_turret.driver import SimTurret
-from voice_turret.skills import Skills, TargetView, ToolError, format_angles, format_state_line
+from robot_whisperer.config import TurretConfig
+from robot_whisperer.driver import SimTurret
+from robot_whisperer.skills import Skills, TargetView, ToolError, format_angles, format_state_line
 
 
 @pytest.fixture

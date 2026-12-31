@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from types import FrameType
 
-from voice_turret.config import load_config
+from robot_whisperer.config import load_config
 
 
 def install_shutdown_handlers(stop_event: threading.Event) -> None:
@@ -33,7 +33,7 @@ def needs_mjpython(headless: bool) -> bool:
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
     parser = argparse.ArgumentParser(
-        prog="voice-turret", description="Talk to a robotic turret in a MuJoCo simulation."
+        prog="robot-whisperer", description="Talk to a robotic turret in a MuJoCo simulation."
     )
     parser.add_argument("command", nargs="?", choices=["run", "eval"], default="run")
     parser.add_argument("--text", action="store_true", help="type commands instead of speaking")
@@ -42,13 +42,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--no-rerun", action="store_true", help="don't open the Rerun dashboard")
     parser.add_argument("--no-sound", action="store_true", help="no motor and gunshot sounds")
     parser.add_argument("--no-voice", action="store_true", help="the turret doesn't talk back")
-    parser.add_argument("--config", type=Path, help="settings file (default: ./voice_turret.toml)")
+    parser.add_argument(
+        "--config", type=Path, help="settings file (default: ./robot_whisperer.toml)"
+    )
     options = parser.parse_args(arguments)
 
     try:
         config = load_config(options.config)
     except (OSError, ValueError) as error:  # missing file, unreadable TOML, unknown setting
-        print(f"voice-turret: bad settings file: {error}", file=sys.stderr)
+        print(f"robot-whisperer: bad settings file: {error}", file=sys.stderr)
         return 1
     if options.model:
         config = replace(config, agent=replace(config.agent, model=options.model))
@@ -63,15 +65,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
     if options.command == "eval":
-        from voice_turret.eval import run_eval_command
+        from robot_whisperer.eval import run_eval_command
 
         return run_eval_command(config.agent)
 
     if needs_mjpython(options.headless):
         mjpython = Path(sys.executable).with_name("mjpython")
-        os.execv(mjpython, [str(mjpython), "-m", "voice_turret", *arguments])
+        os.execv(mjpython, [str(mjpython), "-m", "robot_whisperer", *arguments])
 
-    from voice_turret.app import run
+    from robot_whisperer.app import run
 
     stop_event = threading.Event()
     install_shutdown_handlers(stop_event)

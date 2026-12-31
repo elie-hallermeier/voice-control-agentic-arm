@@ -1,9 +1,9 @@
 import pytest
 from fakes import ScriptedClient, reply, tool_calls
 
-from voice_turret.agent import ToolOutcome
-from voice_turret.config import AgentConfig
-from voice_turret.eval import (
+from robot_whisperer.agent import ToolOutcome
+from robot_whisperer.config import AgentConfig
+from robot_whisperer.eval import (
     EvalCase,
     EvalReport,
     ExpectedCall,
@@ -12,7 +12,7 @@ from voice_turret.eval import (
     matches,
     run_eval,
 )
-from voice_turret.skills import ToolError
+from robot_whisperer.skills import ToolError
 
 
 def outcome(name: str, **arguments: object) -> ToolOutcome:
