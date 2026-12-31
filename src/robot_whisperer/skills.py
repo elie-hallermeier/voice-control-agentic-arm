@@ -192,13 +192,16 @@ class Skills:
         return self._move(pan, math.radians(arguments.up_deg), arguments.speed)
 
     def _move(self, pan: float, tilt: float, speed: Speed) -> str:
+        start = self._turret.state()
         self._turret.move_to(pan, tilt, speed)
         goal = self._turret.state()
         clamped = not (
             math.isclose(goal.goal_pan, pan, abs_tol=1e-9)
             and math.isclose(goal.goal_tilt, tilt, abs_tol=1e-9)
         )
-        if not self._turret.wait_until_settled(self._config.move_timeout_s):
+        angle = max(abs(goal.goal_pan - start.pan), abs(goal.goal_tilt - start.tilt))
+        travel_s = math.degrees(angle) / self._config.speeds_deg_s[speed]
+        if not self._turret.wait_until_settled(travel_s + self._config.move_timeout_s):
             raise ToolError("turret did not settle in time")
         settled = self._turret.state()
         result = f"now at {format_angles(-math.degrees(settled.pan), math.degrees(settled.tilt))}"

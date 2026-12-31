@@ -70,6 +70,13 @@ def test_move_by_is_relative(skills: Skills) -> None:
     assert skills.execute("move_by", {"right_deg": 10, "up_deg": 5}) == "now at right 20°, up 10°"
 
 
+def test_a_long_slow_turn_gets_the_time_it_needs(running_turret: SimTurret) -> None:
+    impatient = TurretConfig(move_timeout_s=0.05)
+    skills = Skills(running_turret, running_turret, impatient, running_turret.reset_targets)
+    result = skills.execute("move_by", {"right_deg": 360, "up_deg": 0, "speed": "slow"})
+    assert result == "now at right 0°, up 0°"
+
+
 def test_move_to_clamps_tilt_and_says_so(skills: Skills) -> None:
     result = skills.execute("move_to", {"right_deg": 0, "up_deg": 90})
     assert result == "now at right 0°, up 60° (clamped to limits)"
